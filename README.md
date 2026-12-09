@@ -32,7 +32,7 @@ Forms are validated, and lists have loading, empty and error states.
 
 Sign-in is by password only. Five wrong passwords block an account; the admin reactivates it.
 `k.aquino@msunaawan.edu.ph` starts blocked so you can show that flow.
-Use **Reset demo data** on the Admin → Accounts page to start over.
+To start over, clear this site's data in the browser (DevTools → Application → Local storage → `cappis-demo-state`).
 
 ### Suggested demo flow
 

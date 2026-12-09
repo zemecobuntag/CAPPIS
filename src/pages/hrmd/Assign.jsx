@@ -56,7 +56,7 @@ export function Assign() {
                 <label key={e.id} className={`item${evId === e.id ? ' selected' : ''}`} style={blocked ? { opacity: 0.55 } : null}>
                   <input type="radio" name="ev" disabled={blocked} checked={evId === e.id} onChange={() => setEvId(e.id)} />
                   <span className="item-main"><strong>{e.name}</strong><span className="small muted">{load(e.id)} applicants</span></span>
-                  {blocked && <Badge tone={e.status === 'blocked' ? 'red' : 'gray'}>{e.status === 'blocked' ? 'Blocked' : 'Deactivated'}</Badge>}
+                  {blocked && <Badge tone={e.status === 'restricted' ? 'red' : 'gray'}>{e.status === 'restricted' ? 'Restricted' : 'Deactivated'}</Badge>}
                 </label>
               );
             })}

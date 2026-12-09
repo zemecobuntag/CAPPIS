@@ -73,13 +73,13 @@ function makeActions(mutate) {
         const u = d.users.find((x) => x.email.toLowerCase() === String(email).trim().toLowerCase());
         if (!u) return { ok: false, error: WRONG_MSG };
         if (u.status === 'deactivated') return { ok: false, error: DEACT_MSG };
-        if (u.status === 'blocked') return { ok: false, blocked: true, error: BLOCKED_MSG };
+        if (u.status === 'restricted') return { ok: false, restricted: true, error: BLOCKED_MSG };
         if (u.password !== password) {
           u.failed = (u.failed || 0) + 1;
           if (u.failed >= 5) {
-            u.status = 'blocked';
-            secLog(d, `${u.name} was locked after 5 failed attempts.`);
-            return { ok: false, blocked: true, error: BLOCKED_MSG };
+            u.status = 'restricted';
+            secLog(d, `${u.name} was restricted after 5 failed attempts.`);
+            return { ok: false, restricted: true, error: BLOCKED_MSG };
           }
           secLog(d, `${u.name} had a failed log-in attempt (${u.failed} of 5).`);
           return { ok: false, error: WRONG_MSG };
@@ -92,12 +92,6 @@ function makeActions(mutate) {
     logout() {
       mutate((d) => {
         d.session = null;
-      });
-    },
-    resetDemo() {
-      mutate((d) => {
-        Object.keys(d).forEach((k) => delete d[k]);
-        Object.assign(d, initialState());
       });
     },
     register(f) {
@@ -442,8 +436,23 @@ function makeActions(mutate) {
         const u = d.users.find((x) => x.id === userId);
         u.status = status;
         if (status === 'active') u.failed = 0;
-        const verb = { active: 'reactivated', blocked: 'blocked', deactivated: 'deactivated' }[status];
+        const verb = { active: 'reactivated', deactivated: 'deactivated' }[status];
         secLog(d, `${u.name} was ${verb} by the system administrator.`);
+      });
+    },
+    deleteUser(userId) {
+      return mutate((d) => {
+        const u = d.users.find((x) => x.id === userId);
+        if (!u || u.role === 'admin') return { ok: false, error: 'This account cannot be deleted.' };
+        // Records point to evaluators by id; deleting one would orphan them.
+        if (d.applicants.some((a) => a.evaluatorId === userId)) return { ok: false, error: `${u.name} is assigned to applicants. Deactivate the account instead.` };
+        if (u.applicantId) {
+          const ap = d.applicants.find((a) => a.id === u.applicantId);
+          if (ap) ap.activated = false;
+        }
+        d.users = d.users.filter((x) => x.id !== userId);
+        secLog(d, `The system administrator deleted the ${ROLE_WORD[u.role]} account of ${u.name}.`);
+        return { ok: true, name: u.name };
       });
     },
     saveSetup(setup) {
