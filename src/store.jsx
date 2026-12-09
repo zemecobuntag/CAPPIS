@@ -15,13 +15,29 @@ function load() {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.version === VERSION) return parsed;
+      if (parsed && parsed.version === VERSION) return liftExpired(parsed);
     }
   } catch {
     /* storage unavailable, use fresh data */
   }
   return initialState();
 }
+
+// Manuscript A.1: a restriction lasts 1 hour and lifts on its own.
+const HOUR = 60 * 60 * 1000;
+function liftExpired(d) {
+  for (const u of d.users) {
+    if (u.status === 'restricted' && !(Date.now() < u.restrictedUntil)) {
+      u.status = 'active';
+      u.failed = 0;
+      delete u.restrictedUntil;
+      secLog(d, `${u.name}'s 1-hour restriction ended.`);
+    }
+  }
+  return d;
+}
+const restrictedMsg = (u) =>
+  `${BLOCKED_MSG} You can log in again at ${new Date(u.restrictedUntil).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, or ask the system administrator to reactivate it.`;
 
 const DEACT_MSG = 'This account is deactivated. Ask the system administrator to reactivate it.';
 const ROLE_WORD = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
@@ -71,15 +87,17 @@ function makeActions(mutate) {
     login(email, password) {
       return mutate((d) => {
         const u = d.users.find((x) => x.email.toLowerCase() === String(email).trim().toLowerCase());
+        liftExpired(d);
         if (!u) return { ok: false, error: WRONG_MSG };
         if (u.status === 'deactivated') return { ok: false, error: DEACT_MSG };
-        if (u.status === 'restricted') return { ok: false, restricted: true, error: BLOCKED_MSG };
+        if (u.status === 'restricted') return { ok: false, restricted: true, error: restrictedMsg(u) };
         if (u.password !== password) {
           u.failed = (u.failed || 0) + 1;
           if (u.failed >= 5) {
             u.status = 'restricted';
-            secLog(d, `${u.name} was restricted after 5 failed attempts.`);
-            return { ok: false, restricted: true, error: BLOCKED_MSG };
+            u.restrictedUntil = Date.now() + HOUR;
+            secLog(d, `${u.name} was restricted for 1 hour after 5 failed attempts.`);
+            return { ok: false, restricted: true, error: restrictedMsg(u) };
           }
           secLog(d, `${u.name} had a failed log-in attempt (${u.failed} of 5).`);
           return { ok: false, error: WRONG_MSG };
@@ -437,29 +455,14 @@ function makeActions(mutate) {
       mutate((d) => {
         const u = d.users.find((x) => x.id === userId);
         u.status = status;
-        if (status === 'active') u.failed = 0;
+        if (status === 'active') {
+          u.failed = 0;
+          delete u.restrictedUntil;
+        }
         const verb = { active: 'reactivated', deactivated: 'deactivated' }[status];
         secLog(d, `${u.name} was ${verb} by the system administrator.`);
       });
     },
-
-
-    deleteUser(userId) {
-      return mutate((d) => {
-        const u = d.users.find((x) => x.id === userId);
-        if (!u || u.role === 'admin') return { ok: false, error: 'This account cannot be deleted.' };
-        // Records point to evaluators by id; deleting one would orphan them.
-        if (d.applicants.some((a) => a.evaluatorId === userId)) return { ok: false, error: `${u.name} is assigned to applicants. Deactivate the account instead.` };
-        if (u.applicantId) {
-          const ap = d.applicants.find((a) => a.id === u.applicantId);
-          if (ap) ap.activated = false;
-        }
-        d.users = d.users.filter((x) => x.id !== userId);
-        secLog(d, `The system administrator deleted the ${ROLE_WORD[u.role]} account of ${u.name}.`);
-        return { ok: true, name: u.name };
-      });
-    },
-
     
     saveSetup(setup) {
       mutate((d) => {
