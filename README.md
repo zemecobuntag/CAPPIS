@@ -5,7 +5,7 @@ Frontend only: there is no backend or database. All data is mock data kept in th
 
 **Team:** Zemeco M. Buntag, Ellaine Dulalas, Anrica Tinoy
 
-**Live site:** _add your Vercel production URL here_
+**Live site:** https://cappis.vercel.app
 
 ## What it does
 
@@ -16,7 +16,7 @@ Four roles, matching the SRS and the mobile Figma design:
 | Faculty Applicant | Dashboard, Promotion Journey, COA, CFP requirements, Rank Credentials (points table), Application Status, Feedback & Corrections, Final Revisions, Outcome & Notices |
 | CAPP Evaluator    | Assigned Applicants, Evaluate COA & CFP, Evaluate Credentials, Points & Outcome, Summary & Export, Records Archive (read-only)                                       |
 | HRMD              | Dashboard, Promotion Cycle, Applicants, Assign Evaluators, Monitor, Deliberation Outcome, BOR Resolution, Evaluation Summary, Activity Log, Records Archive          |
-| System Admin      | Accounts, Rank & Points Setup, Security Log                                                                                                                          |
+| System Admin      | Manage User Accounts, Rank & Points Setup, Security Log                                                                                                              |
 
 The layout adapts to phone, tablet and desktop: a hamburger drawer on small screens, a fixed sidebar from 900 px up.
 Forms are validated, and lists have loading, empty and error states.
@@ -30,8 +30,9 @@ Forms are validated, and lists have loading, empty and error states.
 | HRMD      | hrmd@msunaawan.edu.ph     | hrmd123      |
 | Admin     | admin@msunaawan.edu.ph    | admin123     |
 
-Sign-in is by password only. Five wrong passwords block an account; the admin reactivates it.
-`k.aquino@msunaawan.edu.ph` starts blocked so you can show that flow.
+Sign-in is by password only. Five wrong passwords restrict an account; the admin reactivates it.
+`k.aquino@msunaawan.edu.ph` starts restricted so you can show that flow.
+Change password and Log out are in the account menu: click your name or avatar at the top right.
 To start over, clear this site's data in the browser (DevTools → Application → Local storage → `cappis-demo-state`).
 
 ### Suggested demo flow
@@ -44,7 +45,7 @@ To start over, clear this site's data in the browser (DevTools → Application �
 6. HRMD: Deliberation Outcome (Recommended for Promotion, For Correction or Not Recommended), then BOR Resolution (Approved or Not Approved, with the resolution number and date).
 7. Applicant: Outcome & Notices and Final Revisions show the result and any corrections. The Journey shows step 6 as **Waiting for BOR** until HRMD records the BOR decision.
 8. HRMD: **Promotion Cycle › Close cycle**. Deliberated applications move to **Records Archive** (2026 › Q4); For Correction applicants roll over to 2027 › Q1. Browse the archive by Year › Quarter › Applicant, or search by name. Evaluators see the same archive read-only.
-9. Admin: Accounts (create, edit, block, deactivate) and Rank & Points Setup (add, edit, retire requirements).
+9. Admin: Manage User Accounts (create, update, deactivate, reactivate, delete) and Rank & Points Setup (add, edit, retire requirements).
 
 ## Run locally
 
@@ -79,7 +80,7 @@ The site is deployed on Vercel from the `main` branch.
 3. Framework preset: **Vite**. Build command `npm run build`, output directory `dist`.
 4. Deploy. `vercel.json` rewrites every path to `index.html`, so refreshing on any page works.
 
-Live link: https:/cappis.vercel.app
+Live link: https://cappis.vercel.app
 
 No secrets are used or committed. `.env` files are ignored by git.
 
