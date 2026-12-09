@@ -5,7 +5,7 @@ import { EVAL, DELIB } from './outcomes.js';
 export { EVAL, DELIB, BOR, OUTCOME_TONE } from './outcomes.js';
 
 export const BLOCKED_MSG =
-  'This account is blocked after repeated failed log-in attempts. Ask the system administrator to reactivate it, then log in again.';
+  'This account is restricted after 5 failed log-in attempts. Ask the system administrator to reactivate it, then log in again.';
 export const WRONG_MSG = 'Email or password is incorrect. Check both and try again.';
 
 export const STAGES = [
@@ -76,7 +76,7 @@ export function initialState() {
   };
 
   return {
-    version: 7,
+    version: 8,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {
@@ -90,7 +90,7 @@ export function initialState() {
       { id: 'u-admin', name: 'System Admin', email: 'admin@msunaawan.edu.ph', password: 'admin123', role: 'admin', status: 'active', failed: 0 },
       { id: 'u-hrmd', name: 'HRMD Office', email: 'hrmd@msunaawan.edu.ph', password: 'hrmd123', role: 'hrmd', status: 'active', failed: 0 },
       { id: 'ev-reyes', name: 'J. Reyes', email: 'j.reyes@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'active', failed: 0 },
-      { id: 'ev-aquino', name: 'K. Aquino', email: 'k.aquino@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'blocked', failed: 5 },
+      { id: 'ev-aquino', name: 'K. Aquino', email: 'k.aquino@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'restricted', failed: 5 },
       { id: 'ev-navarro', name: 'S. Navarro', email: 's.navarro@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'active', failed: 0 },
       { id: 'ev-tan', name: 'B. Tan', email: 'b.tan@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'active', failed: 0 },
       { id: 'u-santos', name: 'A. Santos', email: 'a.santos@msunaawan.edu.ph', password: 'applicant123', role: 'applicant', status: 'active', failed: 0, applicantId: 'a-santos' },
@@ -121,7 +121,7 @@ export function initialState() {
       { id: 'a5', at: 'Nov 25, 2026 9:00 AM', text: 'Orientation sent to 12 recorded applicants.' },
     ],
     security: [
-      { id: 's1', at: 'Dec 4, 2026 10:42 AM', text: 'K. Aquino was locked after 5 failed attempts.' },
+      { id: 's1', at: 'Dec 4, 2026 10:42 AM', text: 'K. Aquino was restricted after 5 failed attempts.' },
       { id: 's2', at: 'Dec 3, 2026 4:20 PM', text: 'J. Reyes had a failed log-in attempt (2 of 5).' },
       { id: 's3', at: 'Dec 3, 2026 8:55 AM', text: 'HRMD Office changed the promotion cycle dates.' },
     ],
