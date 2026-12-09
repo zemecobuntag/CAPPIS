@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useSession, useStore } from '../store.jsx';
 import { Button, Confirm } from './ui.jsx';
@@ -66,6 +66,8 @@ function Shell({ user }) {
   const { actions } = useStore();
   const [open, setOpen] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
+  const [acct, setAcct] = useState(false);
+  const acctRef = useRef(null);
   const loc = useLocation();
   const nav = useNavigate();
   const { state } = useStore();
@@ -73,8 +75,20 @@ function Shell({ user }) {
 
   useEffect(() => {
     setOpen(false);
+    setAcct(false);
     window.scrollTo(0, 0);
   }, [loc.pathname]);
+
+  useEffect(() => {
+    if (!acct) return undefined;
+    const onClick = (e) => { if (!acctRef.current?.contains(e.target)) setAcct(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setAcct(false); };
+    document.addEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onClick); document.removeEventListener('keydown', onKey); };
+  }, [acct]);
+
+  const initials = user.name.split(/\s+/).map((w) => w[0]).join('').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 
   const menu = MENUS[user.role];
   return (
@@ -98,9 +112,32 @@ function Shell({ user }) {
               {unread > 0 && <span className="dot">{unread}</span>}
             </button>
           )}
-          <div className="who">
-            <strong>{user.name}</strong>
-            <span>{ROLE_LABEL[user.role]}</span>
+          <div className="acct" ref={acctRef}>
+            <button type="button" className="acct-btn" aria-haspopup="menu" aria-expanded={acct} onClick={() => setAcct(!acct)}>
+              <span className="avatar">{initials}</span>
+              <span className="who">
+                <strong>{user.name}</strong>
+                <span>{ROLE_LABEL[user.role]}</span>
+              </span>
+              <Icon name="chevron-down" size={16} className="" />
+            </button>
+            {acct && (
+              <div className="acct-menu" role="menu">
+                <div className="acct-head">
+                  <strong>{user.name}</strong>
+                  <span>{user.email}</span>
+                  <span>{ROLE_LABEL[user.role]}</span>
+                </div>
+                <button type="button" role="menuitem" onClick={() => { setAcct(false); nav('/account/password'); }}>
+                  <Icon name="key" size={18} className="" />
+                  <span>Change password</span>
+                </button>
+                <button type="button" role="menuitem" className="acct-out" onClick={() => { setAcct(false); setConfirmOut(true); }}>
+                  <Icon name="log-out" size={18} className="" />
+                  <span>Log out</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -126,20 +163,6 @@ function Shell({ user }) {
               </NavLink>
             </li>
           ))}
-        </ul>
-        <ul className="sidebar-foot">
-          <li>
-            <NavLink to="/account/password" className={({ isActive }) => (isActive ? 'active' : '')}>
-              <Icon name={MENU_ICONS['/account/password']} />
-              <span>Change Password</span>
-            </NavLink>
-          </li>
-          <li>
-            <button type="button" className="logout" onClick={() => setConfirmOut(true)}>
-              <Icon name="log-out" />
-              <span>Log out</span>
-            </button>
-          </li>
         </ul>
       </nav>
 
