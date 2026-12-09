@@ -50,7 +50,7 @@ export function Login() {
           <p className="muted">Use your registered email and password.</p>
         </div>
         {fail && (
-          <Banner tone="error" title={fail.blocked ? 'Account blocked' : 'Could not log in'}>
+          <Banner tone="error" title={fail.restricted ? 'Account restricted' : 'Could not log in'}>
             {fail.error}
           </Banner>
         )}

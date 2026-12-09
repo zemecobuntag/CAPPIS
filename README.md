@@ -11,28 +11,28 @@ Frontend only: there is no backend or database. All data is mock data kept in th
 
 Four roles, matching the SRS and the mobile Figma design:
 
-| Role | Main screens |
-|---|---|
+| Role              | Main screens                                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Faculty Applicant | Dashboard, Promotion Journey, COA, CFP requirements, Rank Credentials (points table), Application Status, Feedback & Corrections, Final Revisions, Outcome & Notices |
-| CAPP Evaluator | Assigned Applicants, Evaluate COA & CFP, Evaluate Credentials, Points & Outcome, Summary & Export, Records Archive (read-only) |
-| HRMD | Dashboard, Promotion Cycle, Applicants, Assign Evaluators, Monitor, Deliberation Outcome, BOR Resolution, Evaluation Summary, Activity Log, Records Archive |
-| System Admin | Accounts, Rank & Points Setup, Security Log |
+| CAPP Evaluator    | Assigned Applicants, Evaluate COA & CFP, Evaluate Credentials, Points & Outcome, Summary & Export, Records Archive (read-only)                                       |
+| HRMD              | Dashboard, Promotion Cycle, Applicants, Assign Evaluators, Monitor, Deliberation Outcome, BOR Resolution, Evaluation Summary, Activity Log, Records Archive          |
+| System Admin      | Accounts, Rank & Points Setup, Security Log                                                                                                                          |
 
 The layout adapts to phone, tablet and desktop: a hamburger drawer on small screens, a fixed sidebar from 900 px up.
 Forms are validated, and lists have loading, empty and error states.
 
 ## Demo accounts
 
-| Role | Email | Password |
-|---|---|---|
+| Role      | Email                     | Password     |
+| --------- | ------------------------- | ------------ |
 | Applicant | a.santos@msunaawan.edu.ph | applicant123 |
-| Evaluator | j.reyes@msunaawan.edu.ph | evaluator123 |
-| HRMD | hrmd@msunaawan.edu.ph | hrmd123 |
-| Admin | admin@msunaawan.edu.ph | admin123 |
+| Evaluator | j.reyes@msunaawan.edu.ph  | evaluator123 |
+| HRMD      | hrmd@msunaawan.edu.ph     | hrmd123      |
+| Admin     | admin@msunaawan.edu.ph    | admin123     |
 
 Sign-in is by password only. Five wrong passwords block an account; the admin reactivates it.
 `k.aquino@msunaawan.edu.ph` starts blocked so you can show that flow.
-Use **Reset demo data** on the Admin → Accounts page to start over.
+To start over, clear this site's data in the browser (DevTools → Application → Local storage → `cappis-demo-state`).
 
 ### Suggested demo flow
 

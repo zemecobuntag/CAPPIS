@@ -49,7 +49,7 @@ const MENUS = {
     ['/hrmd/archive', 'Records Archive'],
   ],
   admin: [
-    ['/admin', 'Accounts', true],
+    ['/admin', 'Manage User Accounts', true],
     ['/admin/setup', 'Rank & Points Setup'],
     ['/admin/security', 'Security Log'],
   ],
