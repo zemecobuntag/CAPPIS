@@ -4,7 +4,7 @@ import { Badge, Banner, Button, Confirm, Input, Modal, PageHeader, Select } from
 import { isEmail } from '../../lib/format.js';
 
 const ROLE = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
-const STATUS = { active: ['green', 'Active'], blocked: ['red', 'Blocked'], deactivated: ['gray', 'Deactivated'] };
+const STATUS = { active: ['green', 'Active'], restricted: ['red', 'Restricted'], deactivated: ['gray', 'Deactivated'] };
 const STAFF_ROLES = [{ value: 'evaluator', label: 'CAPP Evaluator' }, { value: 'hrmd', label: 'HRMD' }];
 
 function UserForm({ user, onSave, onClose }) {
@@ -35,18 +35,32 @@ export function Accounts() {
   const { state, actions } = useStore();
   const [confirm, setConfirm] = useState(null);
   const [form, setForm] = useState(null);
-  const [msg, setMsg] = useState('');
-  const TITLES = { active: ['Reactivate account?', 'Reactivate', (n) => `${n} can log in again.`], blocked: ['Block account?', 'Block', (n) => `${n} cannot log in until you reactivate the account.`], deactivated: ['Deactivate account?', 'Deactivate', (n) => `${n} cannot log in. Their records are kept.`] };
+  const [msg, setMsg] = useState(null);
+  const TITLES = {
+    active: ['Reactivate account?', 'Reactivate', (n) => `${n} can log in again.`],
+    deactivated: ['Deactivate account?', 'Deactivate', (n) => `${n} cannot log in. Their records are kept.`],
+    deleted: ['Delete account?', 'Delete', (n) => `${n}'s account is removed permanently. This cannot be undone.`],
+  };
+  function apply({ u, to }) {
+    if (to === 'deleted') {
+      const r = actions.deleteUser(u.id);
+      setMsg(r.ok ? { tone: 'success', text: `${u.name}'s account was deleted.` } : { tone: 'error', text: r.error });
+    } else {
+      actions.setUserStatus(u.id, to);
+      setMsg({ tone: 'success', text: `${u.name} was ${to === 'active' ? 'reactivated' : 'deactivated'}.` });
+    }
+    setConfirm(null);
+  }
   function save(f, setErrs) {
     const r = form.user ? actions.updateUser(form.user.id, f) : actions.createUser(f);
     if (!r.ok) return setErrs({ email: r.error });
-    setMsg(form.user ? `${r.name}'s account was updated.` : `Account created for ${r.name}. Temporary password: ${r.temp}. They should change it after the first log-in.`);
+    setMsg({ tone: 'success', text: form.user ? `${r.name}'s account was updated.` : `Account created for ${r.name}. Temporary password: ${r.temp}. They should change it after the first log-in.` });
     setForm(null);
   }
   return (
     <>
-      <PageHeader title="Accounts" sub="Sign-in is by password only." actions={<><Button onClick={() => setForm({})}>Create account</Button><Button variant="secondary" onClick={() => setConfirm({ reset: true })}>Reset demo data</Button></>} />
-      {msg && <Banner tone="success">{msg}</Banner>}
+      <PageHeader title="Manage User Accounts" sub="Create, update, deactivate and reactivate accounts. Sign-in is by password only." actions={<Button onClick={() => setForm({})}>Create account</Button>} />
+      {msg && <Banner tone={msg.tone}>{msg.text}</Banner>}
       <div className="list">
         {state.users.map((u) => {
           const [tone, text] = STATUS[u.status] || STATUS.active;
@@ -58,8 +72,8 @@ export function Accounts() {
                 <span className="row">
                   <Button size="sm" variant="secondary" onClick={() => setForm({ user: u })}>Edit</Button>
                   {u.status !== 'active' && <Button size="sm" onClick={() => setConfirm({ u, to: 'active' })}>Reactivate</Button>}
-                  {u.status === 'active' && <Button size="sm" variant="secondary" onClick={() => setConfirm({ u, to: 'blocked' })}>Block</Button>}
                   {u.status !== 'deactivated' && <Button size="sm" variant="secondary" onClick={() => setConfirm({ u, to: 'deactivated' })}>Deactivate</Button>}
+                  <Button size="sm" variant="ghost" onClick={() => setConfirm({ u, to: 'deleted' })}>Delete</Button>
                 </span>
               )}
             </div>
@@ -67,13 +81,8 @@ export function Accounts() {
         })}
       </div>
       {form && <UserForm user={form.user} onSave={save} onClose={() => setForm(null)} />}
-      {confirm && confirm.reset && (
-        <Confirm title="Reset demo data?" confirmLabel="Reset" onCancel={() => setConfirm(null)} onConfirm={() => { actions.resetDemo(); setConfirm(null); }}>
-          All changes made in this demo are removed and you are logged out.
-        </Confirm>
-      )}
-      {confirm && confirm.u && (
-        <Confirm title={TITLES[confirm.to][0]} confirmLabel={TITLES[confirm.to][1]} onCancel={() => setConfirm(null)} onConfirm={() => { actions.setUserStatus(confirm.u.id, confirm.to); setMsg(`${confirm.u.name} was ${{ active: 'reactivated', blocked: 'blocked', deactivated: 'deactivated' }[confirm.to]}.`); setConfirm(null); }}>
+      {confirm && (
+        <Confirm title={TITLES[confirm.to][0]} confirmLabel={TITLES[confirm.to][1]} onCancel={() => setConfirm(null)} onConfirm={() => apply(confirm)}>
           {TITLES[confirm.to][2](confirm.u.name)}
         </Confirm>
       )}
