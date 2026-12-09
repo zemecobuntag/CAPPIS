@@ -68,6 +68,14 @@ docker build -t cappis-frontend .
 docker run --rm -p 8080:80 cappis-frontend
 ```
 
+Or with Docker Compose (one command):
+
+```bash
+docker compose up --build -d
+```
+
+Stop it with `docker compose down`.
+
 Open http://localhost:8080. The image builds with Node 24 and serves the static files with nginx
 (`nginx.conf` sends every route to `index.html` so deep links work).
 
