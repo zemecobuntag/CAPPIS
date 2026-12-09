@@ -62,7 +62,7 @@ export function Login() {
         <div className="auth-links">
           <Link to="/forgot-password">Forgot password?</Link>
           <span>
-            New faculty applicant? <Link to="/register">Register an account</Link>
+            New user? <Link to="/register">Register an account</Link>
           </span>
         </div>
       </div>
@@ -104,6 +104,7 @@ export function Register() {
         <div>
           <h1>Register as faculty applicant</h1>
           <p className="muted">HR records you as an applicant for the promotion cycle.</p>
+          <p className="muted small">For faculty applicants. Staff accounts are created by the System Administrator.</p>
         </div>
         {serverErr && <Banner tone="error" title="Could not register">{serverErr}</Banner>}
         <form className="form" onSubmit={submit} noValidate>
