@@ -25,7 +25,7 @@ function UserForm({ user, onSave, onClose }) {
         <Input label="Full name" value={f.name} error={errs.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <Input label="Email" type="email" value={f.email} error={errs.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <Select label="Role" value={f.role} error={errs.role} disabled={editing && user.role === 'applicant'} options={roleOptions} onChange={(e) => setF({ ...f, role: e.target.value })} />
-        {!editing && <p className="small muted">The account gets a temporary password. Applicant accounts are an exception: the applicant must already be recorded by HRMD.</p>}
+        {!editing && <p className="small muted">The user gets a one-time activation link by email and sets a new password at first log-in. Applicant accounts are an exception: the applicant must already be recorded by HRMD.</p>}
       </div>
     </Modal>
   );
@@ -39,22 +39,18 @@ export function Accounts() {
   const TITLES = {
     active: ['Reactivate account?', 'Reactivate', (n) => `${n} can log in again.`],
     deactivated: ['Deactivate account?', 'Deactivate', (n) => `${n} cannot log in. Their records are kept.`],
-    deleted: ['Delete account?', 'Delete', (n) => `${n}'s account is removed permanently. This cannot be undone.`],
   };
   function apply({ u, to }) {
-    if (to === 'deleted') {
-      const r = actions.deleteUser(u.id);
-      setMsg(r.ok ? { tone: 'success', text: `${u.name}'s account was deleted.` } : { tone: 'error', text: r.error });
-    } else {
-      actions.setUserStatus(u.id, to);
-      setMsg({ tone: 'success', text: `${u.name} was ${to === 'active' ? 'reactivated' : 'deactivated'}.` });
-    }
+    actions.setUserStatus(u.id, to);
+    setMsg({ tone: 'success', text: `${u.name} was ${to === 'active' ? 'reactivated' : 'deactivated'}.` });
     setConfirm(null);
-  }
+  } 
+
+
   function save(f, setErrs) {
     const r = form.user ? actions.updateUser(form.user.id, f) : actions.createUser(f);
     if (!r.ok) return setErrs({ email: r.error });
-    setMsg({ tone: 'success', text: form.user ? `${r.name}'s account was updated.` : `Account created for ${r.name}. Temporary password: ${r.temp}. They should change it after the first log-in.` });
+    setMsg({ tone: 'success', text: form.user ? `${r.name}'s account was updated.` : `Account created for ${r.name}. A one-time activation link was sent to ${r.email}.`});
     setForm(null);
   }
   return (
@@ -73,7 +69,6 @@ export function Accounts() {
                   <Button size="sm" variant="secondary" onClick={() => setForm({ user: u })}>Edit</Button>
                   {u.status !== 'active' && <Button size="sm" onClick={() => setConfirm({ u, to: 'active' })}>Reactivate</Button>}
                   {u.status !== 'deactivated' && <Button size="sm" variant="secondary" onClick={() => setConfirm({ u, to: 'deactivated' })}>Deactivate</Button>}
-                  <Button size="sm" variant="ghost" onClick={() => setConfirm({ u, to: 'deleted' })}>Delete</Button>
                 </span>
               )}
             </div>
