@@ -62,6 +62,16 @@ a { color: var(--blue700); }
 .topbar-user { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 .who { display: none; flex-direction: column; text-align: right; line-height: 1.2; }
 .who span { font-size: 12px; opacity: 0.8; }
+.acct { position: relative; }
+.acct-btn { display: flex; align-items: center; gap: 8px; padding: 4px 8px 4px 4px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.25); background: none; color: inherit; font: inherit; cursor: pointer; }
+.acct-btn:hover, .acct-btn[aria-expanded='true'] { background: rgba(255, 255, 255, 0.12); }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--yellow); color: var(--blue900); font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 50; width: 240px; background: #fff; color: var(--text, #1b1f29); border-radius: 12px; box-shadow: var(--shadow), 0 8px 24px rgba(25, 25, 112, 0.18); padding: 6px; display: grid; gap: 2px; }
+.acct-head { display: grid; gap: 2px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--blue100); line-height: 1.3; }
+.acct-head span { font-size: 12px; color: #5b6170; overflow-wrap: anywhere; }
+.acct-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.acct-menu button:hover { background: var(--blue100); }
+.acct-menu .acct-out { color: var(--red); }
 .sidebar { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: 280px; max-width: 86vw; background: var(--blue900); color: #fff; padding: 16px 12px; transform: translateX(-100%); transition: transform 0.2s ease; display: flex; flex-direction: column; overflow-y: auto; }
 .sidebar.open { transform: none; }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
@@ -202,6 +212,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .demo { background: var(--g100); border-radius: 10px; padding: 10px 12px; font-size: 13px; display: grid; gap: 4px; }
 .demo code { background: #fff; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--g300); font-size: 12px; }
 .demo button { text-align: left; background: none; border: 0; padding: 4px 0; font: inherit; color: var(--blue700); cursor: pointer; }
+
 @media (min-width: 900px) {
   .auth-split { grid-template-columns: 1.1fr 1fr; }
   .auth-hero { display: flex; flex-direction: column; justify-content: center; gap: 18px; background: var(--blue900); color: #fff; padding: 56px; }
