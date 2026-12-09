@@ -102,9 +102,9 @@ export function Register() {
     <AuthLayout>
       <div className="auth-card" style={{ maxWidth: 560 }}>
         <div>
-          <h1>Register as faculty applicant</h1>
-          <p className="muted">HR records you as an applicant for the promotion cycle.</p>
-          <p className="muted small">For faculty applicants. Staff accounts are created by the System Administrator.</p>
+          <h1>Register an account</h1>
+          <p className="muted">For faculty applicants recorded by HRMD for this promotion cycle. 
+            Staff accounts are created by the System Administrator.</p>
         </div>
         {serverErr && <Banner tone="error" title="Could not register">{serverErr}</Banner>}
         <form className="form" onSubmit={submit} noValidate>
