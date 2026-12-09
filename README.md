@@ -79,7 +79,7 @@ The site is deployed on Vercel from the `main` branch.
 3. Framework preset: **Vite**. Build command `npm run build`, output directory `dist`.
 4. Deploy. `vercel.json` rewrites every path to `index.html`, so refreshing on any page works.
 
-Live link: _paste the Vercel URL here_
+Live link: https:/cappis.vercel.app
 
 No secrets are used or committed. `.env` files are ignored by git.
 
