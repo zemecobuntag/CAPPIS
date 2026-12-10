@@ -4,7 +4,7 @@ import { EVAL, DELIB } from './outcomes.js';
 
 export { EVAL, DELIB, BOR, OUTCOME_TONE } from './outcomes.js';
 
-export const BLOCKED_MSG =
+export const RESTRICTED_MSG =
   'This account is restricted for 1 hour after 5 failed log-in attempts.';
 export const WRONG_MSG = 'Email or password is incorrect. Check both and try again.';
 
