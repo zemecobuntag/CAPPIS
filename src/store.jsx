@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { initialState, BLOCKED_MSG, WRONG_MSG } from './data/mock.js';
+import { initialState, RESTRICTED_MSG, WRONG_MSG } from './data/mock.js';
 import { computePoints, sumRaw, round3 } from './lib/points.js';
 import { stamp, uid, fmtDate } from './lib/format.js';
 import { isEmail } from './lib/format.js';
@@ -37,7 +37,7 @@ function liftExpired(d) {
   return d;
 }
 const restrictedMsg = (u) =>
-  `${BLOCKED_MSG} You can log in again at ${new Date(u.restrictedUntil).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, or ask the system administrator to reactivate it.`;
+  `${RESTRICTED_MSG} You can log in again at ${new Date(u.restrictedUntil).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}, or ask the system administrator to reactivate it.`;
 
 const DEACT_MSG = 'This account is deactivated. Ask the system administrator to reactivate it.';
 const ROLE_WORD = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
