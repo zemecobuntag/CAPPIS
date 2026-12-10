@@ -45,7 +45,7 @@ To start over, clear this site's data in the browser (DevTools → Application �
 6. HRMD: Deliberation Outcome (Recommended for Promotion, For Correction or Not Recommended), then BOR Resolution (Approved or Not Approved, with the resolution number and date).
 7. Applicant: Outcome & Notices and Final Revisions show the result and any corrections. The Journey shows step 6 as **Waiting for BOR** until HRMD records the BOR decision.
 8. HRMD: **Promotion Cycle › Close cycle**. Deliberated applications move to **Records Archive** (2026 › Q4); For Correction applicants roll over to 2027 › Q1. Browse the archive by Year › Quarter › Applicant, or search by name. Evaluators see the same archive read-only.
-9. Admin: Manage User Accounts (create, update, deactivate, reactivate, delete) and Rank & Points Setup (add, edit, retire requirements).
+9. Admin: Manage User Accounts (create, update, deactivate, reactivate) and Rank & Points Setup (add, edit, retire requirements).
 
 ## Run locally
 
