@@ -20,7 +20,7 @@ const ROLE_LABEL = {
 
 const MENUS = {
   applicant: [
-    ['/applicant', 'Dashboard', true],
+    ['/applicant', 'Dashboard', true, ['/applicant/notifications']],
     ['/applicant/journey', 'My Promotion Journey'],
     ['/applicant/credentials', 'Rank Credentials'],
     ['/applicant/status', 'Application Status'],
@@ -29,7 +29,7 @@ const MENUS = {
     ['/applicant/outcome', 'Outcome & Notices'],
   ],
   evaluator: [
-    ['/evaluator', 'Assigned Applicants', true],
+    ['/evaluator', 'Assigned Applicants', true, ['/evaluator/applicant/']],
     ['/evaluator/coa-cfp', 'Evaluate COA & CFP'],
     ['/evaluator/credentials', 'Evaluate Credentials'],
     ['/evaluator/outcome', 'Points & Outcome'],
@@ -155,9 +155,9 @@ function Shell({ user }) {
         </div>
         <p className="sidebar-role">{ROLE_LABEL[user.role]}</p>
         <ul>
-          {menu.map(([to, label, end]) => (
+          {menu.map(([to, label, end, also = []]) => (
             <li key={to}>
-              <NavLink to={to} end={!!end} className={({ isActive }) => (isActive ? 'active' : '')}>
+              <NavLink to={to} end={!!end} className={({ isActive }) => (isActive || also.some((p) => loc.pathname.startsWith(p)) ? 'active' : '')}>
                 <Icon name={MENU_ICONS[to]} />
                 <span>{label}</span>
               </NavLink>
