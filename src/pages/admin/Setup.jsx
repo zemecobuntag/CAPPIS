@@ -67,24 +67,29 @@ function Requirements() {
 
 export function Setup() {
   const { state, actions } = useStore();
-  const [w, setW] = useState(() => ({ ...state.setup.weights }));
+  const [w, setW] = useState(() => structuredClone(state.setup.weights));
+  const [rank, setRank] = useState('Associate Professor');
   const [b, setB] = useState(() => ({ ...state.setup.base }));
   const [errs, setErrs] = useState({});
   const [saved, setSaved] = useState(false);
   function submit(e) {
     e.preventDefault();
     const er = {};
-    for (const c of CRITERIA) {
-      const v = Number(w[c.key]);
-      if (w[c.key] === '' || Number.isNaN(v) || v < 0) er[`w-${c.key}`] = 'Enter a number, 0 or more.';
+    for (const r of RANK_NAMES) {
+      for (const c of CRITERIA) {
+        const v = Number(w[r][c.key]);
+        if (w[r][c.key] === '' || Number.isNaN(v) || v < 0) er[`w-${r}-${c.key}`] = 'Enter a number, 0 or more.';
+      }
     }
     for (const r of RANK_NAMES) {
       const v = Number(b[r]);
       if (b[r] === '' || Number.isNaN(v) || v < 0) er[`b-${r}`] = 'Enter a number, 0 or more.';
     }
     setErrs(er);
+    const bad = RANK_NAMES.find((r) => CRITERIA.some((c) => er[`w-${r}-${c.key}`]));
+    if (bad) setRank(bad);
     if (Object.keys(er).length) return setSaved(false);
-    actions.saveSetup({ weights: Object.fromEntries(CRITERIA.map((c) => [c.key, Number(w[c.key])])), base: Object.fromEntries(RANK_NAMES.map((r) => [r, Number(b[r])])) });
+    actions.saveSetup({ weights: Object.fromEntries(RANK_NAMES.map((r) => [r, Object.fromEntries(CRITERIA.map((c) => [c.key, Number(w[r][c.key])]))])), base: Object.fromEntries(RANK_NAMES.map((r) => [r, Number(b[r])])) });
     setSaved(true);
   }
   return (
@@ -94,7 +99,8 @@ export function Setup() {
       <form className="form" onSubmit={submit} noValidate>
         <div className="grid grid-2">
           <Card title="Criteria weights">
-            {CRITERIA.map((c) => <Input key={c.key} label={c.label} inputMode="decimal" value={w[c.key]} error={errs[`w-${c.key}`]} onChange={(e) => { setW({ ...w, [c.key]: e.target.value }); setSaved(false); }} />)}
+            <Select label="Weights for" options={RANK_NAMES} value={rank} onChange={(e) => setRank(e.target.value)} />
+            {CRITERIA.map((c) => <Input key={c.key} label={c.label} inputMode="decimal" value={w[rank][c.key]} error={errs[`w-${rank}-${c.key}`]} onChange={(e) => { setW({ ...w, [rank]: { ...w[rank], [c.key]: e.target.value } }); setSaved(false); }} />)}
           </Card>
           <Card title="Base points per rank">
             {RANK_NAMES.map((r) => <Input key={r} label={r} inputMode="decimal" value={b[r]} error={errs[`b-${r}`]} onChange={(e) => { setB({ ...b, [r]: e.target.value }); setSaved(false); }} />)}

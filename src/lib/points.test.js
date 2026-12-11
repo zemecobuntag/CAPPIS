@@ -16,6 +16,12 @@ describe('points formula', () => {
     expect(computePoints({}, 'Instructor').total).toBe(0);
   });
 
+  it('uses the weights of the applied rank (ISRP Table 2)', () => {
+    expect(computePoints({ productivity: 10 }, 'Instructor').total).toBe(10);
+    expect(computePoints({ productivity: 10 }, 'Full Professor').total).toBe(108);
+    expect(computePoints({ education: 10 }, 'University Professor').total).toBe(420);
+  });
+
   it('sums raw points per criterion', () => {
     const raw = sumRaw([
       { criterion: 'productivity', points: 15 },
