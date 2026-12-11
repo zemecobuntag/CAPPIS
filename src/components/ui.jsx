@@ -118,11 +118,24 @@ export function Input({ label, error, hint, ...rest }) {
   );
 }
 
-export function Select({ label, error, hint, options, ...rest }) {
+export function Select({ label, error, hint, options, onChange, onBlur, ...rest }) {
   const id = useId();
+  const [open, setOpen] = useState(false);
   return (
     <Field label={label} error={error} hint={hint} htmlFor={id}>
-      <select id={id} aria-invalid={!!error} {...rest}>
+      <select
+        id={id}
+        aria-invalid={!!error}
+        data-open={open || undefined}
+        onMouseDown={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) setOpen(true);
+          if (e.key === 'Escape' || e.key === 'Tab') setOpen(false);
+        }}
+        onChange={(e) => { setOpen(false); onChange?.(e); }}
+        onBlur={(e) => { setOpen(false); onBlur?.(e); }}
+        {...rest}
+      >
         {options.map((o) => {
           const v = typeof o === 'string' ? { value: o, label: o } : o;
           return (
