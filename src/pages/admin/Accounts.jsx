@@ -63,6 +63,7 @@ export function Accounts() {
           return (
             <div className="item" key={u.id}>
               <div className="item-main"><strong>{u.name}</strong><span className="small muted">{u.email} · {ROLE[u.role]}</span></div>
+              <Badge tone={tone}>{text}</Badge>
               {u.role !== 'admin' && (
                 <span className="row">
                   <Button size="sm" variant="secondary" onClick={() => setForm({ user: u })}>Edit</Button>
