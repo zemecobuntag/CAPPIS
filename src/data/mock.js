@@ -76,7 +76,7 @@ export function initialState() {
   };
 
   return {
-    version: 9,
+    version: 10,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {

@@ -33,7 +33,7 @@ export function Credentials() {
             <Card key={c.key}>
               <div className="row-between">
                 <h3>{c.label}</h3>
-                <Badge tone="blue">Weight {state.setup.weights[c.key]}</Badge>
+                <Badge tone="blue">Weight {state.setup.weights[applicant.appliedRank]?.[c.key] ?? 0}</Badge>
               </div>
               <p className="muted small">{c.hint}</p>
               {items.length === 0 ? <p className="small muted">No credentials added.</p> : (
@@ -73,7 +73,7 @@ export function Credentials() {
             </tbody>
           </table>
         </div>
-        <p className="small muted">Computed rank: {computedRank(pts.total, state.setup)}. Sample point values are used in this demo.</p>
+        <p className="small muted">Computed rank: {computedRank(pts.total, state.setup)}. Point values follow the ISRP 2005 tables.</p>
       </Card>
       {canEdit && (
         <div className="row">

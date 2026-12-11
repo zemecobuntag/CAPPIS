@@ -18,15 +18,17 @@ export const RANK_NAMES = [
   'University Professor',
 ];
 
+const W = (education, experience, productivity, teaching, growth, institutional, extension) => ({ education, experience, productivity, teaching, growth, institutional, extension });
+
 export const DEFAULT_SETUP = {
+  // ISRP Annex Table 2. Instructor and Assistant Professor use 1.0 (IAPP form instructions). "-" in the table = 0.
   weights: {
-    education: 0.3,
-    experience: 0.4,
-    productivity: 0.7,
-    teaching: 0.4,
-    growth: 0.2,
-    institutional: 0.2,
-    extension: 0.2,
+    Instructor: W(1, 1, 1, 1, 1, 1, 1),
+    'Assistant Professor': W(1, 1, 1, 1, 1, 1, 1),
+    'Associate Professor': W(0.3, 0.4, 0.7, 0.4, 0.2, 0.2, 0.2),
+    'Full Professor': W(0.2, 0.3, 0.8, 0.4, 0.1, 0.3, 0.3),
+    'Research Professor': W(0.1, 0.2, 0.9, 0.4, 0, 0.4, 0.4),
+    'University Professor': W(0, 0.1, 1, 0.4, 0, 0.6, 0.6),
   },
   base: {
     Instructor: 0,
@@ -38,36 +40,41 @@ export const DEFAULT_SETUP = {
   },
 };
 
-// Sample point values per credential type (demo data, not the official table).
+// Starting requirements with their ISRP 2005 raw points (admin can edit them).
 export const CREDENTIAL_TYPES = {
   education: [
-    { label: 'Master’s degree', points: 25 },
-    { label: 'Doctorate degree', points: 45 },
-    { label: 'Units earned toward a degree', points: 10 },
+    { label: 'Doctorate degree', points: 65 },
+    { label: 'Master’s degree', points: 45 },
+    { label: 'Bachelor’s degree', points: 30 },
+    { label: 'Additional master’s degree', points: 10 },
   ],
   experience: [
-    { label: 'Service record (per 5 years)', points: 8 },
-    { label: 'Certificate of employment', points: 4 },
+    { label: 'Teaching in one’s field at MSU (per year)', points: 5 },
+    { label: 'Teaching in one’s field outside MSU (per year)', points: 4 },
+    { label: 'Unbroken service at MSU (per 5 years)', points: 5 },
   ],
   productivity: [
-    { label: 'Journal article (international)', points: 15 },
-    { label: 'Journal article (local)', points: 8 },
-    { label: 'Book or book chapter', points: 20 },
+    { label: 'Journal article, international refereed', points: 15 },
+    { label: 'Journal article, national refereed', points: 12 },
+    { label: 'Book (general, professional, scientific)', points: 25 },
   ],
   teaching: [
-    { label: 'Teaching efficiency rating (per semester)', points: 12 },
+    { label: 'TER of 90 for one semester', points: 3 },
+    { label: 'TER of 95 for one semester', points: 4 },
   ],
   growth: [
-    { label: 'Training or seminar certificate', points: 4 },
-    { label: 'Award or recognition', points: 7 },
+    { label: 'Board or licensure exam passed', points: 10 },
+    { label: 'National award', points: 5 },
+    { label: 'National seminar attended', points: 1 },
   ],
   institutional: [
-    { label: 'Committee membership', points: 5 },
-    { label: 'Designation or administrative post', points: 9 },
+    { label: 'Standing committee chair (per year)', points: 2 },
+    { label: 'Standing committee member (per year)', points: 1 },
+    { label: 'Student organization adviser (per year)', points: 0.5 },
   ],
   extension: [
-    { label: 'Extension project', points: 10 },
-    { label: 'Community training delivered', points: 6 },
+    { label: 'Training coordinator, national (per project per semester)', points: 3 },
+    { label: 'Resource person, local (per project per semester)', points: 0.5 },
   ],
 };
 
@@ -89,7 +96,7 @@ export function sumRaw(credentials = []) {
 export function computePoints(raw = {}, rank = 'Associate Professor', setup = DEFAULT_SETUP) {
   const rows = CRITERIA.map((c) => {
     const r = Number(raw[c.key] || 0);
-    const w = Number(setup.weights[c.key] ?? 0);
+    const w = Number(setup.weights[rank]?.[c.key] ?? 0);
     return { key: c.key, label: c.label, raw: r, weight: w, weighted: r * w };
   });
   const subtotal = rows.reduce((s, r) => s + r.weighted, 0);
