@@ -62,7 +62,7 @@ export function Accounts() {
           const [tone, text] = STATUS[u.status] || STATUS.active;
           return (
             <div className="item" key={u.id}>
-              <div className="item-main"><strong>{u.name}</strong><span className="small muted">{u.email}</span><span className="small muted">{ROLE[u.role]}</span></div>
+              <div className="item-main"><strong>{u.name}</strong><span className="small muted">{u.email} · {ROLE[u.role]}</span></div>
               <Badge tone={tone}>{text}</Badge>
               {u.role !== 'admin' && (
                 <span className="row">
