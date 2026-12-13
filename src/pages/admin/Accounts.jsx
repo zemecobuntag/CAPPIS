@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../../store.jsx';
-import { Badge, Button, Confirm, Input, Modal, Notice, PageHeader, Select, Textarea } from '../../components/ui.jsx';
+import { Badge, Button, Confirm, Empty, Input, Modal, Notice, Select, Textarea } from '../../components/ui.jsx';
 import { isEmail } from '../../lib/format.js';
 
 const ROLE = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
@@ -77,6 +77,14 @@ export function Accounts() {
   const [confirm, setConfirm] = useState(null);
   const [form, setForm] = useState(null);
   const [done, setDone] = useState(null);
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState('all');
+  const [status, setStatus] = useState('open');
+  const query = q.trim().toLowerCase();
+  // Figma A1/A2: search, role and status filters. "Active and restricted" hides deactivated accounts.
+  const users = state.users.filter((u) => (!query || u.name.toLowerCase().includes(query) || u.email.toLowerCase().includes(query))
+    && (role === 'all' || u.role === role)
+    && (status === 'all' || (status === 'open' ? u.status !== 'deactivated' : u.status === status)));
 
   function apply(reason) {
     const { u, step } = confirm;
@@ -95,9 +103,18 @@ export function Accounts() {
   }
   return (
     <>
-      <PageHeader title="Manage User Accounts" sub="Create, update, deactivate and reactivate accounts. Sign-in is by password only." actions={<Button onClick={() => setForm({})}>Create account</Button>} />
+      <div className="page-head">
+        <p className="muted">Create, update, deactivate and reactivate accounts. Sign-in is by password only.</p>
+        <div className="page-actions"><Button onClick={() => setForm({})}>Create account</Button></div>
+      </div>
+      <div className="filters">
+        <Input aria-label="Search by name or email" placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Select aria-label="Role" value={role} onChange={(e) => setRole(e.target.value)} options={[{ value: 'all', label: 'All roles' }, ...Object.entries(ROLE).map(([value, label]) => ({ value, label }))]} />
+        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={[{ value: 'open', label: 'Active and restricted' }, { value: 'all', label: 'All statuses' }, { value: 'active', label: 'Active' }, { value: 'restricted', label: 'Restricted' }, { value: 'deactivated', label: 'Deactivated' }]} />
+      </div>
+      {users.length === 0 && <Empty title="No accounts found">Try another name, role or status.</Empty>}
       <div className="list">
-        {state.users.map((u) => {
+        {users.map((u) => {
           const [tone, text] = STATUS[u.status] || STATUS.active;
           return (
             <div className="item" key={u.id}>

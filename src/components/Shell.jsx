@@ -93,7 +93,7 @@ function Shell({ user }) {
   const current = menu.find(([to, , end, also = []]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x)));
   return (
     <div className="app">
-      <header className={`topbar${user.role === 'applicant' ? ' topbar-light' : ''}`}>
+      <header className={`topbar${user.role === 'applicant' || user.role === 'admin' ? ' topbar-light' : ''}`}>
         <button type="button" className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h16" />
@@ -168,7 +168,7 @@ function Shell({ user }) {
       </nav>
 
       <main className="main" id="main">
-        <div className="main-inner">
+        <div className={`main-inner${user.role === 'admin' ? ' main-wide' : ''}`}>
           <Outlet />
         </div>
       </main>

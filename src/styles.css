@@ -84,6 +84,10 @@ a { color: var(--blue700); }
 .drawer-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 10, 40, 0.5); }
 .main { padding: 16px; }
 .main-inner { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+.main-inner.main-wide { max-width: none; }
+.filters { display: grid; gap: 10px; grid-template-columns: 1fr; }
+.filters .field { margin: 0; }
+@media (min-width: 720px) { .filters { grid-template-columns: 1fr 200px 200px; } }
 
 @media (min-width: 900px) {
   .topbar { padding-left: 296px; }
