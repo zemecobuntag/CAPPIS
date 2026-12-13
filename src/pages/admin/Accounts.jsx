@@ -1,23 +1,32 @@
 import { useState } from 'react';
 import { useStore } from '../../store.jsx';
-import { Badge, Banner, Button, Confirm, Input, Modal, PageHeader, Select } from '../../components/ui.jsx';
+import { Badge, Button, Confirm, Input, Modal, Notice, PageHeader, Select, Textarea } from '../../components/ui.jsx';
 import { isEmail } from '../../lib/format.js';
 
 const ROLE = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
 const STATUS = { active: ['green', 'Active'], restricted: ['red', 'Restricted'], deactivated: ['gray', 'Deactivated'] };
 const STAFF_ROLES = [{ value: 'evaluator', label: 'CAPP Evaluator' }, { value: 'hrmd', label: 'HRMD' }];
 
+// Figma A6/A7 → A6.1/A7.1: the form, then a confirm step before saving.
 function UserForm({ user, onSave, onClose }) {
   const editing = !!user;
   const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', role: user?.role || 'evaluator' });
   const [errs, setErrs] = useState({});
+  const [confirming, setConfirming] = useState(false);
   const roleOptions = editing && user.role === 'applicant' ? [{ value: 'applicant', label: 'Faculty Applicant' }] : editing ? STAFF_ROLES : [...STAFF_ROLES, { value: 'applicant', label: 'Faculty Applicant (exception)' }];
   function submit() {
     const er = {};
     if (!f.name.trim()) er.name = 'Enter the full name.';
     if (!isEmail(f.email)) er.email = 'Enter a valid email address.';
     setErrs(er);
-    if (!Object.keys(er).length) onSave(f, setErrs);
+    if (!Object.keys(er).length) setConfirming(true);
+  }
+  if (confirming) {
+    return (
+      <Confirm title={editing ? `Save changes to ${user.name}?` : 'Create this account?'} confirmLabel={editing ? 'Save changes' : 'Create'} onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); onSave(f, setErrs); }}>
+        Please confirm to continue.
+      </Confirm>
+    );
   }
   return (
     <Modal title={editing ? 'Edit account' : 'Create account'} onClose={onClose} actions={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit}>{editing ? 'Save changes' : 'Create account'}</Button></>}>
@@ -31,32 +40,62 @@ function UserForm({ user, onSave, onClose }) {
   );
 }
 
+// Figma A3/A4/A5: confirm with a required reason. A3.1/A4.1/A5.1: the result.
+const STATUS_STEP = {
+  deactivated: {
+    title: 'Deactivate this account?', button: 'Deactivate account', ph: 'e.g. Left the institution',
+    body: (n) => `${n} will no longer be able to sign in. The account and its records are kept. You can reactivate it later.`,
+    done: 'Account deactivated', doneBody: (n) => `${n} can no longer sign in. The change is recorded in the security log.`,
+  },
+  active: {
+    title: 'Reactivate this account?', button: 'Reactivate account', ph: 'e.g. Rejoined the panel',
+    body: (n) => `${n} can sign in again. Their role and history are kept.`,
+    done: 'Account reactivated', doneBody: (n) => `${n} can sign in again. The change is recorded in the security log.`,
+  },
+  lift: {
+    title: 'Lift this restriction?', button: 'Lift restriction', ph: 'e.g. Confirmed with the user',
+    body: (n) => `${n} was restricted automatically after repeated failed sign-ins. Lifting it lets them try again right away, and the failed-attempt count starts over.`,
+    done: 'Restriction lifted', doneBody: (n) => `${n} can sign in again. The change is recorded in the security log.`,
+  },
+};
+
+function StatusConfirm({ step, user, onCancel, onConfirm }) {
+  const s = STATUS_STEP[step];
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState('');
+  return (
+    <Modal title={s.title} onClose={onCancel} actions={<><Button variant="secondary" onClick={onCancel}>Cancel</Button><Button variant={step === 'deactivated' ? 'danger' : 'primary'} onClick={() => (reason.trim() ? onConfirm(reason.trim()) : setErr('Enter a reason.'))}>{s.button}</Button></>}>
+      <div className="quote"><strong>{user.name}</strong><br /><span className="small muted">{user.email} · {ROLE[user.role]}</span></div>
+      <p>{s.body(user.name)}</p>
+      <Textarea label="Reason *" placeholder={s.ph} value={reason} error={err} onChange={(e) => { setReason(e.target.value); setErr(''); }} />
+    </Modal>
+  );
+}
+
 export function Accounts() {
   const { state, actions } = useStore();
   const [confirm, setConfirm] = useState(null);
   const [form, setForm] = useState(null);
-  const [msg, setMsg] = useState(null);
-  const TITLES = {
-    active: ['Reactivate account?', 'Reactivate', (n) => `${n} can log in again.`],
-    deactivated: ['Deactivate account?', 'Deactivate', (n) => `${n} cannot log in. Their records are kept.`],
-  };
-  function apply({ u, to }) {
-    actions.setUserStatus(u.id, to);
-    setMsg({ tone: 'success', text: `${u.name} was ${to === 'active' ? 'reactivated' : 'deactivated'}.` });
-    setConfirm(null);
-  } 
+  const [done, setDone] = useState(null);
 
+  function apply(reason) {
+    const { u, step } = confirm;
+    actions.setUserStatus(u.id, step === 'deactivated' ? 'deactivated' : 'active', reason);
+    setDone({ title: STATUS_STEP[step].done, text: STATUS_STEP[step].doneBody(u.name) });
+    setConfirm(null);
+  }
 
   function save(f, setErrs) {
     const r = form.user ? actions.updateUser(form.user.id, f) : actions.createUser(f);
     if (!r.ok) return setErrs({ email: r.error });
-    setMsg({ tone: 'success', text: form.user ? `${r.name}'s account was updated.` : `Account created for ${r.name}. A one-time activation link was sent to ${r.email}.`});
+    setDone(form.user
+      ? { title: 'Account updated', text: `${r.name}'s account was updated. The change is recorded in the security log.` }
+      : { title: 'Account created', text: `${r.name} was added as ${ROLE[f.role]}. A one-time activation link was sent to ${f.email.trim()}. The change is recorded in the security log.` });
     setForm(null);
   }
   return (
     <>
       <PageHeader title="Manage User Accounts" sub="Create, update, deactivate and reactivate accounts. Sign-in is by password only." actions={<Button onClick={() => setForm({})}>Create account</Button>} />
-      {msg && <Banner tone={msg.tone}>{msg.text}</Banner>}
       <div className="list">
         {state.users.map((u) => {
           const [tone, text] = STATUS[u.status] || STATUS.active;
@@ -67,8 +106,9 @@ export function Accounts() {
               {u.role !== 'admin' && (
                 <span className="row">
                   <Button size="sm" variant="secondary" onClick={() => setForm({ user: u })}>Edit</Button>
-                  {u.status !== 'active' && <Button size="sm" onClick={() => setConfirm({ u, to: 'active' })}>Reactivate</Button>}
-                  {u.status !== 'deactivated' && <Button size="sm" variant="secondary" onClick={() => setConfirm({ u, to: 'deactivated' })}>Deactivate</Button>}
+                  {u.status === 'restricted' && <Button size="sm" onClick={() => setConfirm({ u, step: 'lift' })}>Lift restriction</Button>}
+                  {u.status === 'deactivated' && <Button size="sm" onClick={() => setConfirm({ u, step: 'active' })}>Reactivate</Button>}
+                  {u.status !== 'deactivated' && <Button size="sm" variant="secondary" onClick={() => setConfirm({ u, step: 'deactivated' })}>Deactivate</Button>}
                 </span>
               )}
             </div>
@@ -76,11 +116,8 @@ export function Accounts() {
         })}
       </div>
       {form && <UserForm user={form.user} onSave={save} onClose={() => setForm(null)} />}
-      {confirm && (
-        <Confirm title={TITLES[confirm.to][0]} confirmLabel={TITLES[confirm.to][1]} onCancel={() => setConfirm(null)} onConfirm={() => apply(confirm)}>
-          {TITLES[confirm.to][2](confirm.u.name)}
-        </Confirm>
-      )}
+      {confirm && <StatusConfirm step={confirm.step} user={confirm.u} onCancel={() => setConfirm(null)} onConfirm={apply} />}
+      {done && <Notice title={done.title} label="Done" onClose={() => setDone(null)}>{done.text}</Notice>}
     </>
   );
 }
