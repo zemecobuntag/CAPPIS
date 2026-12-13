@@ -308,3 +308,13 @@ select[data-open] {
 .block { display: block; }
 
 tr.group-row td { background: var(--g100); font-weight: 700; color: var(--blue900); }
+
+
+.crit-layout { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1200px) { .crit-layout { grid-template-columns: 240px 1fr 300px; } }
+.crit-nav { display: grid; gap: 8px; }
+.crit-nav a { display: grid; gap: 2px; padding: 10px 14px; background: #fff; border: 1px solid #dfe2ea; border-radius: 10px; color: inherit; text-decoration: none; }
+.crit-nav a.active { border: 2px solid var(--blue900); background: var(--blue100); }
+.pts-box { display: grid; text-align: right; background: var(--g100); border-radius: 8px; padding: 4px 10px; }
+.pts-preview { display: flex; justify-content: space-between; align-items: center; background: var(--yellow100); border-radius: 8px; padding: 10px 14px; }
+.pts-preview strong { font-size: 22px; color: var(--blue900); }
