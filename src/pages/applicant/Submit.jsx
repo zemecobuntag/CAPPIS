@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BackLink, Badge, Banner, Button, Card, Check, Confirm, FilePicker, KV, Notice, PageHeader, validateFile } from '../../components/ui.jsx';
+import { BackLink, Badge, Banner, Button, Card, Check, Confirm, Input, KV, Notice, PageHeader, validateFile } from '../../components/ui.jsx';
+import { CFP_GROUPS, CFP_ITEMS, cfpMissing } from '../../lib/cfp.js';
 import { fmtDate, stamp } from '../../lib/format.js';
 import { useMine, LockedNotice, StageBar, STATUS_TONE } from './shared.jsx';
 
@@ -112,61 +113,146 @@ export function Coa() {
   );
 }
 
+// A10–A12 · CFP requirements: fields and files for each requirement in lib/cfp.js
 export function Cfp() {
-  const { state, actions, applicant, journey, open, p, closed, revClosed } = useMine();
+  const { state, actions, applicant, journey, feedback, p, closed, revClosed } = useMine();
   const nav = useNavigate();
-  const [f, setF] = useState(journey.cfpDraft || { ftl: null, service: null, other: null });
-  const [errs, setErrs] = useState({});
+  const [f, setF] = useState(journey.cfpDraft || journey.cfp || {});
+  const [missing, setMissing] = useState(null);
+  const [fileErr, setFileErr] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
   const [draftMsg, setDraftMsg] = useState(false);
   if (p < 1) return <><BackLink to="/applicant/journey">My Promotion Journey</BackLink><LockedNotice text="Submit your COA first. This stage opens after your COA is submitted." /></>;
-  const fb = open('cfp');
-  const canEdit = fb ? !revClosed : !journey.cfp && !closed;
+  const c = state.cycle;
+  const fbs = feedback.filter((x) => !x.resolved && x.itemId.startsWith('cfp-'));
+  const isOpen = fbs.length > 0;
+  const noteOf = (key) => fbs.find((x) => x.itemId === `cfp-${key}`);
+  const reviews = state.reviews[applicant.id] || {};
+  const lockedOut = isOpen ? revClosed : !journey.cfp && closed;
+  const canEdit = (key) => (isOpen ? !!noteOf(key) && !revClosed : !journey.cfp && !closed);
+  const status = lockedOut ? 'Not submitted' : isOpen ? 'For Revision' : journey.cfp ? 'Submitted' : 'Draft';
+  const deadline = `${fmtDate(isOpen ? c.revisionDeadline : c.deadline)}, 5:00 PM`;
+  const complete = CFP_ITEMS.filter((it) => !cfpMissing(it, f[it.key]).length).length;
+  const missingKeys = new Set((missing || []).map(([it]) => it.key));
 
+  const setField = (key, label) => (e) => { setF({ ...f, [key]: { ...f[key], [label]: e.target.value } }); setDraftMsg(false); };
+  const pick = (key, i) => (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const m = validateFile(file);
+    setFileErr(m);
+    if (m) return;
+    const files = [...(f[key]?.files || [])];
+    files[i] = { name: file.name, size: file.size };
+    setF({ ...f, [key]: { ...f[key], files } });
+    setDraftMsg(false);
+  };
+  function badge(it) {
+    if (isOpen) {
+      if (noteOf(it.key)) return ['Needs correction', 'yellow'];
+      return reviews[`cfp-${it.key}`]?.status === 'verified' ? ['Satisfied', 'green'] : ['Under review', 'blue'];
+    }
+    const miss = cfpMissing(it, f[it.key]);
+    if (!miss.length) return ['Complete', 'green'];
+    if (missingKeys.has(it.key)) return ['Missing', 'red'];
+    return miss.length < it.fields.length + (it.files || 0) ? ['Incomplete', 'yellow'] : ['To do', 'gray'];
+  }
   function saveDraft() {
-    if (!f.ftl && !f.service && !f.other) return setErrs({ ftl: 'Choose at least one file to save a draft.' });
     actions.saveCfpDraft(applicant.id, f);
-    setDraftMsg(true);
+    setMissing(null);
+    setDraftMsg(stamp());
+  }
+  function submit() {
+    const list = CFP_ITEMS.map((it) => [it, cfpMissing(it, f[it.key])]).filter(([, m]) => m.length);
+    if (list.length) { actions.saveCfpDraft(applicant.id, f); return setMissing(list); }
+    setMissing(null);
+    setConfirm(true);
   }
 
-  function submit() {
-    const er = {};
-    if (validateFile(f.ftl)) er.ftl = validateFile(f.ftl);
-    if (validateFile(f.service)) er.service = validateFile(f.service);
-    setErrs(er);
-    if (!Object.keys(er).length) setConfirm(true);
-  }
-  const pick = (k) => (v) => { setF({ ...f, [k]: v }); setErrs({ ...errs, [k]: '' }); setDraftMsg(false); };
   return (
     <>
       <BackLink to="/applicant/journey">My Promotion Journey</BackLink>
-      <PageHeader title="CFP requirements" sub="Step 2 of 6" />
-      {open('cfp') && <Banner tone="warn" title="Your evaluator asked for a correction">Resubmit the file that was flagged. Details are in Corrections.</Banner>}
-      {draftMsg && <Banner tone="success">Draft saved. You can continue later.</Banner>}
-      <Card>
-        {journey.cfp && (
+      <PageHeader title="CFP requirements" sub={`Stage 2 of 3 · Qualification requirements for ${applicant.appliedRank}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
+      <StageBar items={[
+        ['COA', isOpen ? 'Accepted' : 'Submitted'],
+        ['CFP requirements', lockedOut ? 'Closed' : isOpen ? 'For revision' : journey.cfp ? 'Submitted' : 'In progress'],
+        ['Credentials', p >= 3 ? 'Submitted' : 'Locked'],
+      ]} current={1} />
+      {lockedOut ? (
+        <Banner tone="error" title={isOpen ? 'Revision closed' : 'Submission closed'}>The deadline was {deadline}. {isOpen ? 'Your correction was not submitted.' : 'Your CFP requirements were not submitted, and late submissions are not accepted.'} Contact HRMD if you believe this is an error.</Banner>
+      ) : missing ? (
+        <Banner tone="error" title={`Your CFP requirements were not submitted. ${missing.length} required item${missing.length > 1 ? 's are' : ' is'} missing:`}>
+          {missing.map(([it, m]) => <span key={it.key} className="block">• {it.title}: {m.join(', ')}</span>)}
+        </Banner>
+      ) : draftMsg ? (
+        <Banner tone="success" title={`Draft saved at ${draftMsg}`}>Your draft is not submitted yet. Submit your CFP requirements before {deadline}.</Banner>
+      ) : isOpen ? (
+        <Banner tone="warn" title={`Revision requested by ${fbs[0].from} on ${fbs[0].at}`}>Fix the item{fbs.length > 1 ? 's' : ''} marked below and resubmit by {deadline}.</Banner>
+      ) : journey.cfp ? (
+        <Banner tone="success" title="CFP requirements submitted">Your evaluator reviews them next. Credentials open once you get a Passed CFP outcome.</Banner>
+      ) : (
+        <Banner title={`Your COA is submitted. CFP requirements are open until ${deadline}.`}>Credentials open once your CFP requirements are submitted and passed.</Banner>
+      )}
+      <div className="journey">
+        <section className="stack">
+          {CFP_GROUPS.map((g) => (
+            <Card key={g.title} title={g.title}>
+              <p className="small muted">{g.sub}</p>
+              {g.items.map((it) => {
+                const e = f[it.key] || {};
+                const [label, tone] = badge(it);
+                const edit = canEdit(it.key);
+                const fb = noteOf(it.key);
+                return (
+                  <div key={it.key} className={`rev-item${fb ? ' doc-fix' : missingKeys.has(it.key) ? ' doc-missing' : ''}`}>
+                    <div className="row-between">
+                      <div><strong>{it.title}</strong><p className="small muted">{it.sub}</p></div>
+                      <Badge tone={tone}>{label}</Badge>
+                    </div>
+                    <div className="field-grid">
+                      {it.fields.map(([fl, ph]) => <Input key={fl} label={fl} placeholder={ph ? `e.g. ${ph}` : undefined} value={e[fl] || ''} onChange={setField(it.key, fl)} disabled={!edit} />)}
+                    </div>
+                    {it.uses ? (
+                      <div className="doc-row"><p className="small link">{it.uses}</p></div>
+                    ) : Array.from({ length: it.files }, (_, i) => (
+                      <div className="doc-row" key={i}>
+                        <div className="item-main">
+                          {e.files?.[i] ? <p className="small link">Attached: {e.files[i].name}</p> : <p className={`small ${missingKeys.has(it.key) ? 'error-text' : 'muted'}`}>No file yet{it.files > 1 ? ` · ${it.fileLabel} ${i + 1}` : it.fileLabel ? ` · ${it.fileLabel}` : ''}</p>}
+                        </div>
+                        {edit && (
+                          <label className="btn btn-secondary btn-sm">
+                            {e.files?.[i] ? (fb ? 'Replace file' : 'Replace') : 'Upload file'}
+                            <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={pick(it.key, i)} hidden />
+                          </label>
+                        )}
+                      </div>
+                    ))}
+                    {fb && <p className="small">Evaluator: &quot;{fb.note}&quot;</p>}
+                  </div>
+                );
+              })}
+            </Card>
+          ))}
+          {fileErr && <Banner tone="error">{fileErr}</Banner>}
+        </section>
+        <Card title={isOpen ? 'Resubmission' : 'Submission'}>
+          <KV items={[
+            [isOpen ? 'Revision deadline' : 'Deadline', deadline],
+            isOpen ? ['To fix', `${fbs.length} item${fbs.length > 1 ? 's' : ''}`] : ['Items', `${complete} of ${CFP_ITEMS.length} complete`],
+            ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>],
+            journey.cfp ? ['Submitted', 'Yes'] : ['Last saved', draftMsg || (journey.cfpDraft ? 'Draft saved' : 'Not saved yet')],
+          ]} />
           <div className="stack">
-            <div className="row-between"><strong>Submitted files</strong><Badge tone="green">Submitted</Badge></div>
-            <KV items={[['Faculty teaching load (FTL)', journey.cfp.ftl?.name], ['Service record', journey.cfp.service?.name], ['Other CFP requirements', journey.cfp.other?.name || 'None']]} />
+            <Button onClick={submit} disabled={lockedOut || (!isOpen && !!journey.cfp)}>{isOpen ? 'Resubmit CFP requirements' : 'Submit CFP requirements'}</Button>
+            {!journey.cfp && <Button variant="secondary" onClick={saveDraft} disabled={lockedOut}>Save draft</Button>}
           </div>
-        )}
-        {canEdit ? (
-          <>
-            <FilePicker label="Faculty teaching load (FTL)" value={f.ftl} error={errs.ftl} onChange={pick('ftl')} />
-            <FilePicker label="Service record" value={f.service} error={errs.service} onChange={pick('service')} />
-            <FilePicker label="Other CFP requirements listed by HR (optional)" value={f.other} onChange={pick('other')} />
-            <div className="row">
-              <Button onClick={submit}>{journey.cfp ? 'Resubmit CFP requirements' : 'Submit CFP requirements'}</Button>
-              {!journey.cfp && <Button variant="secondary" onClick={saveDraft}>Save draft</Button>}
-            </div>
-          </>
-        ) : fb && revClosed ? <p className="muted">The revision deadline ({fmtDate(state.cycle.revisionDeadline)}) has passed. Contact HRMD.</p>
-          : !journey.cfp && closed ? <p className="muted">The submission deadline ({fmtDate(state.cycle.deadline)}) has passed, so new submissions are closed. Contact HRMD.</p>
-          : <p className="muted">Your CFP requirements are submitted. You can change them only if your evaluator asks for a correction.</p>}
-      </Card>
+          <p className="small muted">{lockedOut ? 'Submitting and saving are turned off after the deadline.' : isOpen ? 'Only items marked Needs correction can be changed. Your resubmission is logged.' : missing ? 'Your entries are kept as a draft. Add what is missing, then submit again.' : 'A saved draft is not a submission.'}</p>
+        </Card>
+      </div>
       {confirm && (
-        <Confirm title="Submit your CFP requirements?" confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCfp(applicant.id, f); setConfirm(false); setDone(true); }}>
+        <Confirm title={isOpen ? 'Resubmit your CFP requirements?' : 'Submit your CFP requirements?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCfp(applicant.id, f); setConfirm(false); setDone(true); }}>
           Your evaluator will review them after you submit.
         </Confirm>
       )}
