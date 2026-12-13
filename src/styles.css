@@ -300,3 +300,9 @@ select[data-open] {
 
 
 .rank-big { font-size: 24px; font-weight: 700; color: var(--blue900); margin: 0 0 8px; }
+
+.field-grid { display: grid; gap: 0 12px; margin-top: 8px; }
+@media (min-width: 700px) { .field-grid { grid-template-columns: 1fr 1fr; } }
+.rev-item.doc-fix { border-color: #e0b400; background: #fffbea; }
+.rev-item.doc-missing { border-color: #c62828; }
+.block { display: block; }

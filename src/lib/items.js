@@ -1,4 +1,5 @@
 import { CRITERIA } from './points.js';
+import { CFP_ITEMS } from './cfp.js';
 
 const label = (key) => CRITERIA.find((c) => c.key === key)?.label ?? key;
 
@@ -8,9 +9,10 @@ export function submissionItems(applicant, journey) {
     const items = [];
     if (journey.coa) items.push({ id: 'coa', group: 'coa', label: 'COA', file: journey.coa.name });
     if (journey.cfp) {
-      items.push({ id: 'cfp-ftl', group: 'cfp', label: 'CFP · Faculty teaching load', file: journey.cfp.ftl?.name });
-      items.push({ id: 'cfp-service', group: 'cfp', label: 'CFP · Service record', file: journey.cfp.service?.name });
-      if (journey.cfp.other) items.push({ id: 'cfp-other', group: 'cfp', label: 'CFP · Other requirement', file: journey.cfp.other.name });
+      for (const it of CFP_ITEMS) {
+        const e = journey.cfp[it.key];
+        if (e) items.push({ id: `cfp-${it.key}`, group: 'cfp', label: `CFP · ${it.title}`, file: it.uses || (e.files || []).filter(Boolean).map((f) => f.name).join(', ') });
+      }
     }
     for (const c of journey.credentials) {
       items.push({
