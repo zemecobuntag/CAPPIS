@@ -259,3 +259,12 @@ select[data-open] {
 .timeline li.current::before { background: #2a2a9a; border-color: #2a2a9a; }
 .timeline li strong { font-weight: 500; }
 .timeline li.current strong { font-weight: 700; }
+
+.journey { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .journey { grid-template-columns: 1fr 320px; } }
+.stage-current { outline: 2px solid var(--blue900); }
+.stage-locked { opacity: .85; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.chip { background: #eef0f6; border-radius: 6px; padding: 2px 8px; font-size: 13px; }
+.bar { height: 6px; background: #fff; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.bar span { display: block; height: 100%; background: var(--blue900); }

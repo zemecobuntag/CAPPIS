@@ -1,55 +1,72 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Badge, Banner, Notice, PageHeader } from '../../components/ui.jsx';
+import { Badge, Banner, Button, Card, KV, PageHeader } from '../../components/ui.jsx';
+import { statusOf } from '../../data/mock.js';
 import { fmtDate } from '../../lib/format.js';
-import { useMine, STEPS, stepState, TONE } from './shared.jsx';
-import { BOR, DELIB } from '../../data/outcomes.js';
+import { useMine } from './shared.jsx';
+
+// Minimum points for level I of each rank (ISRP, Figma A4).
+const MIN_POINTS = { Instructor: 30, 'Assistant Professor': 60, 'Associate Professor': 100, Professor: 155 };
+const TONES = { Submitted: 'green', Open: 'green', 'For revision': 'yellow', Closed: 'red', Locked: 'gray' };
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
 
 export function Journey() {
-  const { state, applicant, p, cleared } = useMine();
-  const outcome = state.deliberation[applicant.id]?.outcome;
-  const nav = useNavigate();
-  const [dlg, setDlg] = useState(null);
+  const { state, applicant, p, cleared, closed, open } = useMine();
   const c = state.cycle;
-  const banner =
-    p === 0 ? 'Start with your COA. The next stages open one after another.' :
-    p === 1 ? 'COA submitted. Continue with your CFP requirements.' :
-    p === 2 && !applicant.evaluatorId ? 'CFP requirements submitted. HRMD is assigning an evaluator to evaluate them.' :
-    p === 2 && !cleared ? 'Your evaluator is evaluating your CFP requirements. Rank credentials open after a Passed CFP outcome.' :
-    p === 2 ? 'Your CFP outcome is Passed. Add your rank credentials next.' :
-    p === 3 ? 'All three submissions are in. Your CAPP evaluator will review them.' :
-    p === 4 ? 'Your evaluation is complete. The deliberation is next.' :
-    p === 5 && outcome === DELIB.REC ? 'The CAPP recommended you for promotion. HRMD records the BOR decision once the resolution reaches the campus.' :
-    p === 5 ? 'The deliberation is done. Check your outcome and notices.' :
-    `The BOR decision is recorded: ${state.bor[applicant.id]?.decision || BOR.YES}. Your application is complete.`;
-
-  function click(s) {
-    const st = stepState(s.n, p, cleared, outcome);
-    if (s.route && st !== 'Locked') return nav(s.route);
-    if (st === 'Locked' && s.n === 2) return setDlg(['CFP requirements are locked', 'Submit your COA first. This stage opens after your COA is submitted.']);
-    if (st === 'Locked' && s.n === 3) return setDlg(['Rank credentials are locked', p < 2 ? 'Submit your CFP requirements first.' : 'Your evaluator must record a Passed CFP outcome first. This stage opens after that.']);
-    if (s.n === 4) return setDlg(['Evaluation', `Your CAPP evaluator reviews your documents and records findings. ${applicant.evaluatorId ? 'An evaluator is assigned.' : 'HRMD assigns your evaluator after you submit your CFP requirements.'}`]);
-    if (s.n === 5) return setDlg(['Deliberation', `The CAPP deliberates on ${fmtDate(c.deliberation)}. HRMD records the outcome here afterward.`]);
-    return setDlg(['Final revisions and BOR resolution', `Revisions are due within 3 to 5 days after the deliberation (last day ${fmtDate(c.revisionDeadline)}). HRMD records the BOR resolution.`]);
-  }
-
+  const status = (done, isOpen, prefix) =>
+    open(prefix) ? 'For revision' : done ? 'Submitted' : !isOpen ? 'Locked' : closed ? 'Closed' : 'Open';
+  const stages = [
+    { n: 1, title: 'COA', to: '/applicant/coa', st: status(p >= 1, true, 'coa'), lock: '',
+      text: 'Certificate of Authenticity. Certify that the documents you submit this cycle are true copies.',
+      chips: ['Signed COA'], foot: '1 document' },
+    { n: 2, title: 'CFP requirements', to: '/applicant/cfp', st: status(p >= 2, p >= 1, 'cfp'), lock: 'Opens after you submit the COA',
+      text: `Qualification requirements for ${applicant.appliedRank}.`,
+      chips: ['I. Permanent status', 'II. Two years of service', 'III. At least 3 units', 'IV. Route 3: TER', '1. Publication', '2. Two researches'], foot: '6 items' },
+    { n: 3, title: 'Credentials', to: '/applicant/credentials', st: status(p >= 3, p >= 2 && cleared, 'cred'), lock: 'Opens after you submit CFP requirements',
+      text: 'Your credentials under the seven ISRP criteria. The system computes your points.',
+      chips: ['Educational attainment', 'Work experience', 'Productivity', 'TER', 'Professional growth', 'Institutional service', 'Extension'], foot: '7 criteria · You can reuse BOR-approved credentials' },
+  ];
+  const submitted = Math.min(p, 3);
+  const deadline = `${fmtDate(c.deadline)}, 5:00 PM`;
   return (
     <>
-      <PageHeader title="My Promotion Journey" sub="Six steps from COA to BOR resolution." />
-      <Banner>{banner}</Banner>
-      <div className="steps">
-        {STEPS.map((s) => {
-          const st = stepState(s.n, p, cleared, outcome);
-          return (
-            <button key={s.n} type="button" className={`step${st === 'Submitted' || st === 'Complete' || st === 'Done' ? ' done' : ''}${st === 'Locked' ? ' locked' : ''}`} onClick={() => click(s)}>
-              <span className="step-num">{s.n}</span>
-              <span className="step-body"><strong>{s.title}</strong>{s.route && st === 'Submitted' && <small>View submission</small>}</span>
-              <Badge tone={TONE[st]}>{st}</Badge>
-            </button>
-          );
-        })}
+      <PageHeader title="My Promotion Journey" sub={`${c.ay} · ${applicant.rank} → ${applicant.appliedRank}`} actions={<Badge>{statusOf(applicant, state)}</Badge>} />
+      <Banner tone="warn" title={`${submitted} of 3 stages submitted${closed ? '' : ` · ${daysLeft(c.deadline)} days left`}`}>
+        Submit all three stages in order before {deadline}. Late submissions are rejected.
+        <div className="bar"><span style={{ width: `${(submitted / 3) * 100}%` }} /></div>
+      </Banner>
+      <div className="journey">
+        <section className="stack">
+          <h2>Submission stages</h2>
+          {stages.map((s) => (
+            <Card key={s.n} className={`stage${s.st === 'Open' || s.st === 'For revision' ? ' stage-current' : ''}${s.st === 'Locked' ? ' stage-locked' : ''}`}>
+              <div className="row-between">
+                <div className="row"><span className="step-num">{s.n}</span><strong>{s.title}</strong><Badge tone={TONES[s.st]}>{s.st}</Badge></div>
+                {s.st === 'Locked' ? <span className="small muted">🔒 {s.lock}</span>
+                  : <Button size="sm" variant={s.st === 'Submitted' ? 'secondary' : 'primary'} to={s.to}>{s.st === 'Submitted' ? 'View' : s.st === 'For revision' ? 'Fix and resubmit' : `Start ${s.title}`}</Button>}
+              </div>
+              <p className="small muted">{s.text}</p>
+              <div className="chips">{s.chips.map((t) => <span key={t} className="chip">{t}</span>)}</div>
+              <p className="small muted">{s.foot}</p>
+            </Card>
+          ))}
+        </section>
+        <aside className="stack">
+          <Card title="Key dates">
+            <KV items={[
+              ['Orientation', fmtDate(c.orientation)],
+              ['Submission deadline', deadline],
+              ['Deliberation', fmtDate(c.deliberation)],
+              ['Revision deadline', `${fmtDate(c.revisionDeadline)}, 5:00 PM`],
+            ]} />
+          </Card>
+          <Card title="Your target">
+            <KV items={[
+              ['Current rank', applicant.rank],
+              ['Applying for', applicant.appliedRank],
+              ['Minimum points', `${MIN_POINTS[applicant.appliedRank] ?? '—'} (${applicant.appliedRank} I)`],
+            ]} />
+          </Card>
+        </aside>
       </div>
-      {dlg && <Notice title={dlg[0]} onClose={() => setDlg(null)}>{dlg[1]}</Notice>}
     </>
   );
 }
