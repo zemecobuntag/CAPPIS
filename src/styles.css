@@ -280,3 +280,11 @@ select[data-open] {
 
 .row-current td { background: var(--yellow100); }
 .table-wrap.wrap td { white-space: normal; }
+
+.timeline-6 { grid-template-columns: repeat(6, 1fr); }
+.activity { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.activity li { position: relative; padding-left: 16px; }
+.activity li::before { content: ''; position: absolute; left: 0; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--blue900); }
+.meanings { margin: 0; display: grid; gap: 8px; }
+.meanings dt { font-weight: 600; }
+.meanings dd { margin: 0; }
