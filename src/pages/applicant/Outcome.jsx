@@ -51,7 +51,7 @@ export function Outcome() {
   const notes = state.notifications[applicant.id] || [];
   return (
     <>
-      <PageHeader title="Outcome & Notices" />
+      <PageHeader title="Outcome" />
       {!d ? (
         <Empty title="No outcome yet">Your outcome appears here after the deliberation on {fmtDate(state.cycle.deliberation)}.</Empty>
       ) : (
