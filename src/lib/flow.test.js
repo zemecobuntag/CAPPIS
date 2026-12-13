@@ -5,7 +5,8 @@ import { DEFAULT_SETUP } from './points.js';
 
 describe('deadlines', () => {
   it('treats the whole deadline day as open', () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     expect(isPast(today)).toBe(false);
     expect(isPast('2020-01-01')).toBe(true);
     expect(isPast('')).toBe(false);

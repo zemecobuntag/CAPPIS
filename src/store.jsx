@@ -462,16 +462,19 @@ function makeActions(mutate) {
     },
 
 
-    setUserStatus(userId, status) {
+    setUserStatus(userId, status, reason = '') {
       mutate((d) => {
         const u = d.users.find((x) => x.id === userId);
+        const was = u.status;
         u.status = status;
         if (status === 'active') {
           u.failed = 0;
           delete u.restrictedUntil;
         }
-        const verb = { active: 'reactivated', deactivated: 'deactivated' }[status];
-        secLog(d, `${u.name} was ${verb} by the system administrator.`);
+        const text = status === 'deactivated' ? `${u.name} was deactivated by the system administrator.`
+          : was === 'restricted' ? `The restriction on ${u.name} was lifted by the system administrator.`
+          : `${u.name} was reactivated by the system administrator.`;
+        secLog(d, reason ? `${text} Reason: ${reason}` : text);
       });
     },
     

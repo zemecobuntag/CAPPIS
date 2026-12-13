@@ -116,11 +116,11 @@ export function Credentials() {
         </Card>
       )}
       {confirm && (
-        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(true); }}>
+        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(isOpen ? 'resubmitted' : 'submitted'); }}>
           Your points are computed automatically after you submit.
         </Confirm>
       )}
-      {done && <Notice title="Credentials submitted" onClose={() => setDone(false)}>Your evaluator reviews them next. You can follow progress in Application Status.</Notice>}
+      {done && <Notice title={`Credentials ${done}`} onClose={() => setDone(false)}>{done === 'resubmitted' ? 'Your evaluator will review the updated credentials.' : 'Your points are computed automatically. Your evaluator will review the credentials.'}</Notice>}
     </>
   );
 }
@@ -137,6 +137,7 @@ export function AddCredential() {
   const [draftMsg, setDraftMsg] = useState('');
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
+  const [added, setAdded] = useState(false);
   const i = CRITERIA.findIndex((k) => k.key === criterion);
   const meta = CRITERIA[i];
   if (!meta) return <Empty title="Criterion not found" action={<Button to="/applicant/credentials">Back to Credentials</Button>} />;
@@ -165,6 +166,7 @@ export function AddCredential() {
     actions.addCredential(applicant.id, { criterion, title: f.title.trim(), type: t.label, points: t.points, date: f.date, file: f.file });
     setAdding(false);
     setF({ type: '0', title: '', date: '', file: null });
+    setAdded(true);
   }
 
   return (
@@ -243,6 +245,7 @@ export function AddCredential() {
         </aside>
       </div>
       {reusing && <ReuseDialog onClose={() => setReusing(false)} />}
+      {added && <Notice title="Credential added" onClose={() => setAdded(false)}>Your credential was saved as a draft and the points were updated. Add more, or submit all when you are ready.</Notice>}
       {adding && (
         <Modal title="Add credential" onClose={() => setAdding(false)} actions={<><Button onClick={add}>Add credential</Button><Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></>}>
           <p className="small muted">{ROMAN[i]}. {meta.label} · CAPP Form 3, section {ROMAN[i]}</p>
@@ -255,11 +258,11 @@ export function AddCredential() {
         </Modal>
       )}
       {confirm && (
-        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(true); }}>
+        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(isOpen ? 'resubmitted' : 'submitted'); }}>
           Your points are computed automatically after you submit.
         </Confirm>
       )}
-      {done && <Notice title="Credentials submitted" onClose={() => setDone(false)}>Your evaluator reviews them next. You can follow progress in Application Status.</Notice>}
+      {done && <Notice title={`Credentials ${done}`} onClose={() => setDone(false)}>{done === 'resubmitted' ? 'Your evaluator will review the updated credentials.' : 'Your points are computed automatically. Your evaluator will review the credentials.'}</Notice>}
     </>
   );
 }
@@ -272,14 +275,22 @@ export function ReuseDialog({ onClose }) {
   const [sel, setSel] = useState(free.map((x) => x.reuseId));
   const [file, setFile] = useState(journey.borForm?.file || null);
   const [err, setErr] = useState('');
+  const [step, setStep] = useState('form');
   const isOpen = feedback.some((x) => !x.resolved && x.itemId.startsWith('cred'));
+  if (step === 'done') return <Notice title="Documents attached" onClose={onClose}>Your evaluator will verify the reused documents.</Notice>;
   if (!credsOpen || isOpen || journey.credsSubmitted || closed) return null;
   const toggle = (id) => { setErr(''); setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]); };
   function submit() {
     if (!file) return setErr('missing');
     if (!sel.length && !journey.credentials.some((x) => x.reused)) return setErr('Select at least one credential to reuse.');
-    actions.reuseCredentials(applicant.id, PAST_EVALUATION.items.filter((x) => sel.includes(x.reuseId)), { file, number: PAST_EVALUATION.number, date: PAST_EVALUATION.date });
-    onClose();
+    setStep('confirm');
+  }
+  if (step === 'confirm') {
+    return (
+      <Confirm title="Attach the selected documents?" confirmLabel="Attach" onCancel={() => setStep('form')} onConfirm={() => { actions.reuseCredentials(applicant.id, PAST_EVALUATION.items.filter((x) => sel.includes(x.reuseId)), { file, number: PAST_EVALUATION.number, date: PAST_EVALUATION.date }); setStep('done'); }}>
+        Your evaluator will verify the reused documents.
+      </Confirm>
+    );
   }
   return (
     <Modal title="Reuse BOR-approved credentials" onClose={onClose} actions={<><Button onClick={submit}>{sel.length ? `Reuse ${sel.length} credential${sel.length > 1 ? 's' : ''}` : 'Save BOR form'}</Button><Button variant="ghost" onClick={onClose}>Cancel</Button></>}>

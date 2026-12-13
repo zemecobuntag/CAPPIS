@@ -104,11 +104,11 @@ export function Coa() {
         </Card>
       </div>
       {confirm && (
-        <Confirm title={isOpen ? 'Resubmit your COA?' : 'Submit your COA?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCoa(applicant.id, file); setConfirm(false); setDone(true); }}>
+        <Confirm title={isOpen ? 'Resubmit your COA?' : 'Submit your COA?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCoa(applicant.id, file); setConfirm(false); setDone(isOpen ? 'resubmitted' : 'submitted'); }}>
           Your evaluator will review it after you submit.
         </Confirm>
       )}
-      {done && <Notice title="COA submitted" label="Continue" onClose={() => nav('/applicant/journey')}>Your COA was submitted. The CFP requirements stage opens next.</Notice>}
+      {done && <Notice title={`COA ${done}`} label="Continue" onClose={() => nav('/applicant/journey')}>{done === 'resubmitted' ? 'Your evaluator will review the updated COA.' : 'Your COA was submitted. The CFP requirements stage opens next.'}</Notice>}
     </>
   );
 }
@@ -252,11 +252,11 @@ export function Cfp() {
         </Card>
       </div>
       {confirm && (
-        <Confirm title={isOpen ? 'Resubmit your CFP requirements?' : 'Submit your CFP requirements?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCfp(applicant.id, f); setConfirm(false); setDone(true); }}>
+        <Confirm title={isOpen ? 'Resubmit your CFP requirements?' : 'Submit your CFP requirements?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCfp(applicant.id, f); setConfirm(false); setDone(isOpen ? 'resubmitted' : 'submitted'); }}>
           Your evaluator will review them after you submit.
         </Confirm>
       )}
-      {done && <Notice title="CFP requirements submitted" label="Continue" onClose={() => nav('/applicant/journey')}>Your CFP requirements were submitted. HRMD assigns an evaluator to evaluate them, and rank credentials open once they are given a Passed CFP outcome.</Notice>}
+      {done && <Notice title={`CFP requirements ${done}`} label="Continue" onClose={() => nav('/applicant/journey')}>{done === 'resubmitted' ? 'Your evaluator will review the updated requirements.' : 'Your CFP requirements were submitted. HRMD assigns an evaluator to evaluate them, and rank credentials open once they are given a Passed CFP outcome.'}</Notice>}
     </>
   );
 }
