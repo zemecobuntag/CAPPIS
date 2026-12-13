@@ -58,6 +58,7 @@ export default function App() {
         <Route path="credentials" element={<A.Credentials />} />
         <Route path="credentials/add/:criterion" element={<A.AddCredential />} />
         <Route path="credentials/reuse" element={<A.Reuse />} />
+        <Route path="history" element={<A.CredentialHistory />} />
         <Route path="status" element={<A.Status />} />
         <Route path="feedback" element={<A.Feedback />} />
         <Route path="revisions" element={<A.Revisions />} />
