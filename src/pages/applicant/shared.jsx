@@ -1,5 +1,5 @@
 import { useSession, useStore } from '../../store.jsx';
-import { Banner, Button } from '../../components/ui.jsx';
+import { Badge, Banner, Button } from '../../components/ui.jsx';
 import { cfpCleared, DELIB } from '../../data/mock.js';
 import { isPast } from '../../lib/format.js';
 
@@ -45,5 +45,22 @@ export function LockedNotice({ text, to = '/applicant/journey' }) {
     <Banner tone="warn" title="This stage is locked" action={<Button size="sm" to={to}>Go to journey</Button>}>
       {text}
     </Banner>
+  );
+}
+
+export const STATUS_TONE = { Draft: 'gray', Submitted: 'green', Accepted: 'green', 'For Revision': 'yellow', 'For revision': 'yellow', 'Not submitted': 'red', Closed: 'red', 'In progress': 'blue', Open: 'green', Locked: 'gray' };
+
+// The 3-stage bar at the top of COA, CFP requirements and Credentials.
+export function StageBar({ items, current }) {
+  return (
+    <ol className="stagebar">
+      {items.map(([label, st], i) => (
+        <li key={label} className={i === current ? 'current' : ''}>
+          <span className="step-num">{i + 1}</span>
+          <strong>{label}</strong>
+          <Badge tone={STATUS_TONE[st] || 'gray'}>{st}</Badge>
+        </li>
+      ))}
+    </ol>
   );
 }

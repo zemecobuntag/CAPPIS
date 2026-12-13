@@ -266,5 +266,14 @@ select[data-open] {
 .stage-locked { opacity: .85; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .chip { background: #eef0f6; border-radius: 6px; padding: 2px 8px; font-size: 13px; }
-.bar { height: 6px; background: #fff; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+.bar { display: block; height: 6px; background: #fff; border-radius: 99px; margin-top: 8px; overflow: hidden; }
 .bar span { display: block; height: 100%; background: var(--blue900); }
+
+.stagebar { list-style: none; margin: 0; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 12px 40px; background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); }
+.stagebar li { display: flex; align-items: center; gap: 8px; }
+.stagebar .step-num { width: 28px; height: 28px; font-size: 14px; }
+.stagebar li.current .step-num { background: var(--blue900); color: #fff; }
+.doc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; margin: 10px 0; border: 1px solid #dfe2ea; border-radius: 10px; }
+.doc-row.doc-missing { border-color: #c62828; }
+.doc-row.doc-fix { border-color: #e0b400; background: #fffbea; }
+.link { color: var(--blue900); font-weight: 500; }
