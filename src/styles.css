@@ -306,3 +306,5 @@ select[data-open] {
 .rev-item.doc-fix { border-color: #e0b400; background: #fffbea; }
 .rev-item.doc-missing { border-color: #c62828; }
 .block { display: block; }
+
+tr.group-row td { background: var(--g100); font-weight: 700; color: var(--blue900); }

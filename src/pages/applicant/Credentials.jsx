@@ -1,56 +1,112 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
-import { fmtDate } from '../../lib/format.js';
-import { CREDENTIAL_TYPES, CRITERIA, computePoints, computedRank, fmt, sumRaw } from '../../lib/points.js';
-import { useMine, LockedNotice } from './shared.jsx';
+import { fmtDate, stamp } from '../../lib/format.js';
+import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, sumRaw } from '../../lib/points.js';
+import { useMine, LockedNotice, StageBar, STATUS_TONE } from './shared.jsx';
+
+// A13 · Credentials overview: CAPP Form 2 summary and Form 3 evaluation details
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 
 export function Credentials() {
-  const { state, actions, applicant, journey, open, p, credsOpen, closed, revClosed } = useMine();
+  const { state, actions, applicant, journey, feedback, p, credsOpen, closed, revClosed } = useMine();
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
-  const [toast, setToast] = useState('');
-  if (!credsOpen) return <><PageHeader title="Rank Credentials" /><LockedNotice text={p < 2 ? 'Submit your CFP requirements first.' : 'Your evaluator must record a Passed CFP outcome first. This stage opens after that.'} /></>;
-  const fb = open('cred');
-  const canEdit = fb ? !revClosed : !journey.credsSubmitted && !closed;
-  const hasReused = journey.credentials.some((c) => c.reused);
+  const [draftMsg, setDraftMsg] = useState('');
+  if (!credsOpen) return <><BackLink to="/applicant/journey">My Promotion Journey</BackLink><PageHeader title="Credentials" /><LockedNotice text={p < 2 ? 'Submit your CFP requirements first.' : 'Your evaluator must record a Passed CFP outcome first. This stage opens after that.'} /></>;
+  const c = state.cycle;
+  const fbs = feedback.filter((x) => !x.resolved && x.itemId.startsWith('cred'));
+  const isOpen = fbs.length > 0;
+  const noteOf = (id) => fbs.find((x) => x.itemId === `cred-${id}`);
+  const lockedOut = isOpen ? revClosed : !journey.credsSubmitted && closed;
+  const canEdit = isOpen ? !revClosed : !journey.credsSubmitted && !closed;
+  const status = lockedOut ? 'Not submitted' : isOpen ? 'For Revision' : journey.credsSubmitted ? 'Submitted' : 'Draft';
+  const deadline = `${fmtDate(isOpen ? c.revisionDeadline : c.deadline)}, 5:00 PM`;
+  const hasReused = journey.credentials.some((x) => x.reused);
   const missingBor = hasReused && !journey.borForm;
-  const raw = sumRaw(journey.credentials);
-  const pts = computePoints(raw, applicant.appliedRank, state.setup);
+  const pts = computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup);
+  const filled = CRITERIA.filter((k) => journey.credentials.some((x) => x.criterion === k.key)).length;
 
   return (
     <>
-      <PageHeader title="Rank Credentials" sub={`Applying for ${applicant.appliedRank}. Points are computed automatically.`} />
-      {journey.credsSubmitted && !open('cred') && <Banner tone="success" title="Credentials submitted">Your evaluator is reviewing them. You cannot add or remove credentials now.</Banner>}
-      {open('cred') && <Banner tone="warn" title="Your evaluator asked for a correction">Fix the flagged credential, then submit again.</Banner>}
-      {!journey.credsSubmitted && closed && <Banner tone="warn" title="Submission closed">The submission deadline ({fmtDate(state.cycle.deadline)}) has passed. Contact HRMD.</Banner>}
-      {fb && revClosed && <Banner tone="warn" title="Revision closed">The revision deadline ({fmtDate(state.cycle.revisionDeadline)}) has passed. Contact HRMD.</Banner>}
-      {toast && <Banner tone="success">{toast}</Banner>}
-      <div className="grid grid-2">
-        {CRITERIA.map((c) => {
-          const items = journey.credentials.filter((x) => x.criterion === c.key);
-          return (
-            <Card key={c.key}>
-              <div className="row-between">
-                <h3>{c.label}</h3>
-                <Badge tone="blue">Weight {state.setup.weights[applicant.appliedRank]?.[c.key] ?? 0}</Badge>
-              </div>
-              <p className="muted small">{c.hint}</p>
-              {items.length === 0 ? <p className="small muted">No credentials added.</p> : (
-                <div className="list">
-                  {items.map((it) => (
-                    <div className="row-between" key={it.id}>
-                      <span><strong>{it.title}</strong><br /><span className="small muted">{it.reused ? 'Reused · ' : ''}{it.points} raw points</span></span>
-                      {canEdit && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {canEdit && <Button variant="secondary" to={`/applicant/credentials/add/${c.key}`}>Add credential</Button>}
-            </Card>
-          );
-        })}
+      <BackLink to="/applicant/journey">My Promotion Journey</BackLink>
+      <PageHeader title="Credentials" sub={`Stage 3 of 3 · Seven ISRP criteria for ${applicant.appliedRank}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
+      <StageBar items={[['COA', 'Accepted'], ['CFP requirements', 'Accepted'], ['Credentials', lockedOut ? 'Closed' : isOpen ? 'For revision' : journey.credsSubmitted ? 'Submitted' : 'In progress']]} current={2} />
+      {lockedOut ? (
+        <Banner tone="error" title={isOpen ? 'Revision closed' : 'Submission closed'}>The deadline was {deadline}. Late submissions are not accepted. Contact HRMD if you believe this is an error.</Banner>
+      ) : draftMsg ? (
+        <Banner tone="success" title={`Draft saved at ${draftMsg}`}>Your draft is not submitted yet. Submit your credentials before {deadline}.</Banner>
+      ) : isOpen ? (
+        <Banner tone="warn" title={`Revision requested by ${fbs[0].from} on ${fbs[0].at}`}>Fix the credential{fbs.length > 1 ? 's' : ''} marked below and resubmit by {deadline}.</Banner>
+      ) : journey.credsSubmitted ? (
+        <Banner tone="success" title="Credentials submitted">Your evaluator is reviewing them. You cannot add or remove credentials now.</Banner>
+      ) : (
+        <Banner title={`CFP requirements accepted. Credentials are open until ${deadline}.`}>Points are computed by the system each time you save or submit, using HRMD&apos;s Rank/Credential Setup. The layout follows CAPP Form 2 (summary) and Form 3 (evaluation details).</Banner>
+      )}
+      <div className="journey">
+        <Card title="Summary of points earned">
+          <p className="small muted">CAPP Form 2 · read-only</p>
+          <div className="table-wrap"><table>
+            <thead><tr><th></th><th>Evaluation criteria</th><th className="num">Total raw points</th><th className="num">Weight</th><th className="num">Weighted points</th></tr></thead>
+            <tbody>
+              {pts.rows.map((r, i) => <tr key={r.key}><td>{ROMAN[i]}.</td><td>{r.label}</td><td className="num">{fmt(r.raw)}</td><td className="num">{r.weight}</td><td className="num">{fmt(r.weighted)}</td></tr>)}
+              <tr><td></td><td colSpan="3">Sub-total</td><td className="num">{fmt(pts.subtotal)}</td></tr>
+              <tr><td></td><td colSpan="3">Add (base points)</td><td className="num">{fmt(pts.base)}</td></tr>
+              <tr className="total"><td></td><td colSpan="3">TOTAL</td><td className="num">{fmt(pts.total)}</td></tr>
+            </tbody>
+          </table></div>
+        </Card>
+        <aside className="stack">
+          <Card title="Your projected points">
+            <p className="rank-big">{Math.round(pts.total)}</p>
+            <p className="small muted">points ({fmt(pts.total)}, rounded) · applying for {applicant.appliedRank}</p>
+            <p className="small muted">A projection only. The CAPP recommends the rank, and it is final after the BOR decision.</p>
+          </Card>
+          <Card title={isOpen ? 'Resubmission' : 'Submission'}>
+            <KV items={[
+              [isOpen ? 'Revision deadline' : 'Deadline', deadline],
+              isOpen ? ['To fix', `${fbs.length} credential${fbs.length > 1 ? 's' : ''}`] : ['Sections complete', `${filled} of ${CRITERIA.length}`],
+              ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>],
+            ]} />
+            <div className="stack">
+              <Button disabled={!canEdit || journey.credentials.length === 0 || missingBor} onClick={() => setConfirm(true)}>{isOpen ? 'Resubmit credentials' : 'Submit credentials'}</Button>
+              {!journey.credsSubmitted && <Button variant="secondary" disabled={!canEdit} onClick={() => { actions.saveDraft(applicant.id); setDraftMsg(stamp()); }}>Save draft</Button>}
+            </div>
+            <p className="small muted">{!canEdit ? 'Submitting is turned off.' : journey.credentials.length === 0 ? 'Add at least one credential to submit.' : missingBor ? 'Attach the BOR-approved form to submit reused credentials.' : 'A saved draft is not a submission.'}</p>
+          </Card>
+        </aside>
       </div>
+      <Card title="Evaluation details" action={canEdit && <Button size="sm" variant="secondary" to="/applicant/credentials/reuse">Reuse previous credentials</Button>}>
+        <p className="small muted">CAPP Form 3 · one group per ISRP criterion{canEdit ? ' · add or remove credentials in each group' : ''}</p>
+        <div className="table-wrap wrap"><table className="form3">
+          <thead><tr><th>Section</th><th>Credential</th><th>Details</th><th className="num">Raw points</th><th className="num">Weight</th><th className="num">Weighted</th>{canEdit && <th></th>}</tr></thead>
+          <tbody>
+            {CRITERIA.map((k, i) => {
+              const r = pts.rows[i];
+              const items = journey.credentials.filter((x) => x.criterion === k.key);
+              return [
+                <tr key={k.key} className="group-row"><td>{ROMAN[i]}</td><td colSpan="2">{k.label.toUpperCase()}</td><td className="num">{fmt(r.raw)}</td><td className="num">{r.weight}</td><td className="num">{fmt(r.weighted)}</td>{canEdit && <td></td>}</tr>,
+                ...items.map((it) => {
+                  const fb = noteOf(it.id);
+                  return (
+                    <tr key={it.id} className={fb ? 'row-current' : ''}>
+                      <td></td>
+                      <td><strong>{it.title}</strong>{fb && <><br /><span className="small">Evaluator: &quot;{fb.note}&quot;</span></>}</td>
+                      <td className="small">{it.reused ? 'Reused from a BOR-approved evaluation' : [it.type, fmtDate(it.date)].filter(Boolean).join(' · ')}{it.file && <><br /><span className="muted">{it.file.name}</span></>}</td>
+                      <td className="num">{fmt(it.points)}</td><td></td><td></td>
+                      {canEdit && <td><Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button></td>}
+                    </tr>
+                  );
+                }),
+                canEdit && <tr key={`${k.key}-add`}><td></td><td colSpan="6"><div className="row"><Button size="sm" variant="secondary" to={`/applicant/credentials/add/${k.key}`}>Add credential</Button>{items.length === 0 && <span className="small muted">No credentials added.</span>}</div></td></tr>,
+                !canEdit && items.length === 0 && <tr key={`${k.key}-none`}><td></td><td colSpan="5" className="small muted">No credentials added.</td></tr>,
+              ];
+            })}
+            <tr className="total"><td></td><td colSpan="4">TOTAL WEIGHTED POINTS + BASE POINTS ({fmt(pts.base)})</td><td className="num">{fmt(pts.total)}</td>{canEdit && <td></td>}</tr>
+          </tbody>
+        </table></div>
+        <p className="small muted">Computed to 3 decimal places; only the grand total is rounded.</p>
+      </Card>
       {hasReused && (
         <Card title="BOR-approved form">
           {journey.borForm ? (
@@ -59,37 +115,12 @@ export function Credentials() {
           {canEdit && <Button variant="secondary" to="/applicant/credentials/reuse">{journey.borForm ? 'Replace BOR form' : 'Attach BOR form'}</Button>}
         </Card>
       )}
-      <Card title="Points">
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Criterion</th><th className="num">Raw</th><th className="num">Weight</th><th className="num">Points</th></tr></thead>
-            <tbody>
-              {pts.rows.map((r) => (
-                <tr key={r.key}><td>{r.label}</td><td className="num">{fmt(r.raw)}</td><td className="num">{r.weight}</td><td className="num">{fmt(r.weighted)}</td></tr>
-              ))}
-              <tr><td colSpan="3">Sub-total</td><td className="num">{fmt(pts.subtotal)}</td></tr>
-              <tr><td colSpan="3">Base points ({applicant.appliedRank})</td><td className="num">{fmt(pts.base)}</td></tr>
-              <tr className="total"><td colSpan="3">Total points</td><td className="num">{fmt(pts.total)}</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <p className="small muted">Computed rank: {computedRank(pts.total, state.setup)}. Point values follow the ISRP 2005 tables.</p>
-      </Card>
-      {canEdit && (
-        <div className="row">
-          <Button disabled={journey.credentials.length === 0 || missingBor} onClick={() => setConfirm(true)}>Submit credentials</Button>
-          <Button variant="secondary" to="/applicant/credentials/reuse">Reuse previous credentials</Button>
-          <Button variant="secondary" onClick={() => { actions.saveDraft(applicant.id); setToast('Draft saved. You can continue later.'); }}>Save draft</Button>
-        </div>
-      )}
-      {canEdit && journey.credentials.length === 0 && <p className="small muted">Add at least one credential to submit.</p>}
-      {canEdit && missingBor && <p className="small muted">Attach the BOR-approved form to submit reused credentials.</p>}
       {confirm && (
-        <Confirm title="Submit your credentials?" confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(true); }}>
+        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(true); }}>
           Your points are computed automatically after you submit.
         </Confirm>
       )}
-      {done && <Notice title="Credentials submitted" onClose={() => setDone(false)}>HRMD will assign your evaluator. You can follow progress in Application Status.</Notice>}
+      {done && <Notice title="Credentials submitted" onClose={() => setDone(false)}>Your evaluator reviews them next. You can follow progress in Application Status.</Notice>}
     </>
   );
 }
