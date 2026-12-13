@@ -1,56 +1,65 @@
-import { Link } from 'react-router-dom';
 import { Badge, Banner, Button, Card, KV, PageHeader } from '../../components/ui.jsx';
-import { statusOf } from '../../data/mock.js';
-import { fmtDate } from '../../lib/format.js';
+import { fmtDate, isPast } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
+const short = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
 export function Dashboard() {
-  const { state, applicant, p, cleared } = useMine();
+  const { state, applicant, p, cleared, closed } = useMine();
   const c = state.cycle;
-  const notes = (state.notifications[applicant.id] || []).slice(0, 3);
-  const next =
-    p === 0 ? ['Submit your COA to start.', '/applicant/coa'] :
-    p === 1 ? ['Submit your CFP requirements next.', '/applicant/cfp'] :
-    p === 2 && !cleared ? ['Your evaluator is evaluating your CFP requirements.', '/applicant/status'] :
-    p === 2 ? ['Add and submit your rank credentials.', '/applicant/credentials'] :
-    p === 3 ? ['Your submission is with the evaluator.', '/applicant/status'] :
-    ['Check your outcome and notices.', '/applicant/outcome'];
+  const stops = [['Orientation', c.orientation], ['Submission', c.deadline], ['Deliberation', c.deliberation], ['Revision', c.revisionDeadline]];
+  const current = stops.findIndex(([, d]) => !isPast(d));
+  const stages = [
+    { label: 'COA', sub: '(Certificate of Authenticity)', to: '/applicant/coa', done: p >= 1, open: true },
+    { label: 'CFP requirements', sub: 'Complete the COA first', to: '/applicant/cfp', done: p >= 2, open: p >= 1 },
+    { label: 'Credentials (seven ISRP criteria)', sub: 'Complete CFP requirements first', to: '/applicant/credentials', done: p >= 3, open: p >= 2 && cleared },
+  ];
+  const doneCount = stages.filter((s) => s.done).length;
+  const next = stages.find((s) => !s.done && s.open);
   return (
     <>
-      <PageHeader title={`Welcome, ${applicant.name}`} sub={`Promotion cycle ${c.ay}`} />
-      <Banner title="Next step" action={<Button size="sm" to={next[1]}>Open</Button>}>{next[0]}</Banner>
+      <PageHeader title="Dashboard" />
+      {!closed && next && (
+        <Banner tone="warn">
+          Submission is open until {short(c.deadline)} • {daysLeft(c.deadline)} days left. Start with your {next.label.split(' (')[0]}
+        </Banner>
+      )}
+      <Card title="Cycle Timeline">
+        <ol className="timeline">
+          {stops.map(([label, d], i) => (
+            <li key={label} className={i < current || current === -1 ? 'done' : i === current ? 'current' : ''}>
+              <strong>{label}</strong>
+              <span className="small muted">{short(d)}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
       <div className="grid grid-2">
-        <Card title="Cycle dates">
+        <Card title="Promotion cycle">
           <KV items={[
-            ['Orientation', fmtDate(c.orientation)],
+            ['Cycle', c.ay],
+            ['Orientation notification', fmtDate(c.orientation)],
             ['Submission deadline', fmtDate(c.deadline)],
-            ['Deliberation', fmtDate(c.deliberation)],
+            ['Deliberation date', fmtDate(c.deliberation)],
             ['Revision deadline', fmtDate(c.revisionDeadline)],
+            ['Current rank', applicant.rank],
             ['Rank applied for', applicant.appliedRank],
-            ['Status', statusOf(applicant, state)],
           ]} />
         </Card>
-        <Card title="What you need to pass">
+        <Card title="What to submit">
+          <p className="small muted">For {applicant.appliedRank} · {doneCount} of 3 complete</p>
           <div className="list">
-            {[['COA', 1], ['CFP requirements', 2], ['Rank credentials', 3]].map(([label, n]) => (
-              <div className="row-between" key={label}>
-                <span>{label}</span>
-                <Badge tone={p >= n ? 'green' : 'yellow'}>{p >= n ? 'Submitted' : 'Pending'}</Badge>
+            {stages.map((s) => (
+              <div className="row-between" key={s.label}>
+                <div><strong>{s.label}</strong><p className="small muted">{s.sub}</p></div>
+                <Badge tone={s.done ? 'green' : s.open ? 'green' : 'gray'}>{s.done ? 'Submitted' : s.open ? 'Open' : 'Locked'}</Badge>
               </div>
             ))}
           </div>
-          <Button variant="secondary" to="/applicant/journey">Open my journey</Button>
+          {next ? <Button to={next.to}>Continue to {next.label.split(' (')[0]}</Button> : <Button variant="secondary" to="/applicant/status">View application status</Button>}
         </Card>
       </div>
-      <Card title="Notifications" action={<Link to="/applicant/notifications">View all notifications</Link>}>
-        {notes.length === 0 ? <p className="muted">No notifications yet.</p> : (
-          <div className="list">
-            {notes.map((n) => (
-              <div key={n.id}><p>{n.text}</p><p className="small muted">{n.at}</p></div>
-            ))}
-          </div>
-        )}
-      </Card>
     </>
   );
 }
