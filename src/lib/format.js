@@ -13,6 +13,8 @@ export function stamp() {
     d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   );
 }
+// Whole days until the end of the given date (YYYY-MM-DD), never below 0.
+export const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
 
 // True once the whole of the given date (YYYY-MM-DD) has passed.
 export const isPast = (iso) => !!iso && new Date() > new Date(`${iso}T23:59:59`);
