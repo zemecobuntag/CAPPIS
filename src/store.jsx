@@ -212,6 +212,14 @@ function makeActions(mutate) {
         if (!j.credentials.some((c) => c.reused)) j.borForm = null;
       });
     },
+    
+    replaceCredentialFile(applicantId, credId, file) {
+      mutate((d) => {
+        const c = d.journeys[applicantId].credentials.find((x) => x.id === credId);
+        if (c) c.file = file;
+      });
+    },
+
     reuseCredentials(applicantId, list, borForm) {
       mutate((d) => {
         const j = d.journeys[applicantId];

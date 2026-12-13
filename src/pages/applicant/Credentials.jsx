@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Modal, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
 import { fmtDate, stamp } from '../../lib/format.js';
 import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, sumRaw } from '../../lib/points.js';
-import { useMine, LockedNotice, StageBar, STATUS_TONE } from './shared.jsx';
+import { useMine, LockedNotice, PAST_EVALUATION, StageBar, STATUS_TONE } from './shared.jsx';
 
 // A13 · Credentials overview: CAPP Form 2 summary and Form 3 evaluation details
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
@@ -94,11 +94,11 @@ export function Credentials() {
                       <td><strong>{it.title}</strong>{fb && <><br /><span className="small">Evaluator: &quot;{fb.note}&quot;</span></>}</td>
                       <td className="small">{it.reused ? 'Reused from a BOR-approved evaluation' : [it.type, fmtDate(it.date)].filter(Boolean).join(' · ')}{it.file && <><br /><span className="muted">{it.file.name}</span></>}</td>
                       <td className="num">{fmt(it.points)}</td><td></td><td></td>
-                      {canEdit && <td><Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button></td>}
+                      {canEdit && <td>{!isOpen && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}</td>}
                     </tr>
                   );
                 }),
-                canEdit && <tr key={`${k.key}-add`}><td></td><td colSpan="6"><div className="row"><Button size="sm" variant="secondary" to={`/applicant/credentials/add/${k.key}`}>Add credential</Button>{items.length === 0 && <span className="small muted">No credentials added.</span>}</div></td></tr>,
+                canEdit && !isOpen && <tr key={`${k.key}-add`}><td></td><td colSpan="6"><div className="row"><Button size="sm" variant="secondary" to={`/applicant/credentials/add/${k.key}`}>Add credential</Button>{items.length === 0 && <span className="small muted">No credentials added.</span>}</div></td></tr>,
                 !canEdit && items.length === 0 && <tr key={`${k.key}-none`}><td></td><td colSpan="5" className="small muted">No credentials added.</td></tr>,
               ];
             })}
@@ -130,6 +130,8 @@ export function AddCredential() {
   const { criterion } = useParams();
   const { state, actions, applicant, journey, feedback, credsOpen, closed, revClosed } = useMine();
   const [adding, setAdding] = useState(false);
+  const [reusing, setReusing] = useState(false);
+  const [fileErr, setFileErr] = useState('');
   const [f, setF] = useState({ type: '0', title: '', date: '', file: null });
   const [errs, setErrs] = useState({});
   const [draftMsg, setDraftMsg] = useState('');
@@ -170,7 +172,12 @@ export function AddCredential() {
       <BackLink to="/applicant/credentials">Credentials</BackLink>
       <PageHeader title={`${ROMAN[i]}. ${meta.label}`} sub={`Criterion ${i + 1} of ${CRITERIA.length} · CAPP Form 3, section ${ROMAN[i]} · Points computed from the Rank/Credential Setup`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
       <StageBar items={[['COA', 'Accepted'], ['CFP requirements', 'Accepted'], ['Credentials', isOpen ? 'For revision' : journey.credsSubmitted ? 'Submitted' : 'In progress']]} current={2} />
-      {draftMsg && <Banner tone="success" title={`Draft saved at ${draftMsg}`}>Your credentials are not submitted yet. Points were recomputed for the draft. Submit before {deadline}.</Banner>}
+      {draftMsg ? (
+        <Banner tone="success" title={`Draft saved at ${draftMsg}`}>Your credentials are not submitted yet. Points were recomputed for the draft. Submit before {deadline}.</Banner>
+      ) : isOpen && canEdit && (
+        <Banner tone="warn" title={`Revision requested by ${fbs[0].from} on ${fbs[0].at}`}>Fix the credential{fbs.length > 1 ? 's' : ''} marked Needs correction and resubmit by {deadline}. Points are recomputed when you resubmit.</Banner>
+      )}
+      {fileErr && <Banner tone="error">{fileErr}</Banner>}
       <div className="crit-layout">
         <nav className="crit-nav" aria-label="Criteria">
           {CRITERIA.map((k, j) => (
@@ -193,22 +200,29 @@ export function AddCredential() {
                     <p className="small muted">{it.reused ? 'Reused from a BOR-approved evaluation' : [it.type, fmtDate(it.date)].filter(Boolean).join(' · ')}</p>
                   </div>
                   <div className="row">
+                    {fb && <Badge tone="yellow">Needs correction</Badge>}
                     {it.reused && <Badge tone="blue">Reused · BOR-approved</Badge>}
                     <span className="pts-box"><strong>{fmt(it.points)}</strong><span className="small muted">pts · computed</span></span>
                   </div>
                 </div>
                 <div className="doc-row">
                   <div className="item-main"><p className="small link">{it.reused ? `Attached: ${journey.borForm?.file?.name || 'BOR-approved form missing'}` : `Attached: ${it.file?.name || 'no file'}`}</p></div>
-                  {canEdit && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}
+                  {canEdit && fb && !it.reused && (
+                    <label className="btn btn-secondary btn-sm">
+                      Replace file
+                      <input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; const m = validateFile(file); setFileErr(m); if (!m) actions.replaceCredentialFile(applicant.id, it.id, { name: file.name, size: file.size }); }} />
+                    </label>
+                  )}
+                  {canEdit && !isOpen && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}
                 </div>
                 {fb && <p className="small">Evaluator: &quot;{fb.note}&quot;</p>}
               </div>
             );
           })}
-          {canEdit && (
+          {canEdit && !isOpen && (
             <div className="row">
               <Button variant="secondary" onClick={() => setAdding(true)} disabled={types.length === 0}>+ Add credential</Button>
-              <Button variant="secondary" to="/applicant/credentials/reuse">Reuse BOR-approved credentials</Button>
+              <Button variant="secondary" onClick={() => setReusing(true)}>Reuse BOR-approved credentials</Button>
             </div>
           )}
           {canEdit && types.length === 0 && <p className="small muted">All credential types in this criterion are retired.</p>}
@@ -219,15 +233,16 @@ export function AddCredential() {
             <KV items={[['Raw points', fmt(row.raw)], [`Weight (${applicant.appliedRank})`, String(row.weight)], ['Weighted points', fmt(row.weighted)]]} />
           </Card>
           <Card title="Submission">
-            <KV items={[['Deadline', deadline], ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>], ['Last saved', draftMsg || (journey.draftSaved ? 'Draft saved' : 'Not saved yet')]]} />
+            <KV items={[[isOpen ? 'Revision deadline' : 'Deadline', deadline], ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>], isOpen ? ['To fix', `${fbs.length} credential${fbs.length > 1 ? 's' : ''}`] : ['Last saved', draftMsg || (journey.draftSaved ? 'Draft saved' : 'Not saved yet')]]} />
             <div className="stack">
               <Button disabled={!canEdit || journey.credentials.length === 0 || missingBor} onClick={() => setConfirm(true)}>{isOpen ? 'Resubmit credentials' : 'Submit credentials'}</Button>
               {!journey.credsSubmitted && <Button variant="secondary" disabled={!canEdit} onClick={() => { actions.saveDraft(applicant.id); setDraftMsg(stamp()); }}>Save draft</Button>}
             </div>
-            <p className="small muted">{missingBor ? 'Attach the BOR-approved form to submit reused credentials.' : 'Points update when you save or submit.'}</p>
+            <p className="small muted">{missingBor ? 'Attach the BOR-approved form to submit reused credentials.' : isOpen ? 'Only credentials marked Needs correction can be changed. Your resubmission is logged.' : 'Points update when you save or submit.'}</p>
           </Card>
         </aside>
       </div>
+      {reusing && <ReuseDialog onClose={() => setReusing(false)} />}
       {adding && (
         <Modal title="Add credential" onClose={() => setAdding(false)} actions={<><Button onClick={add}>Add credential</Button><Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></>}>
           <p className="small muted">{ROMAN[i]}. {meta.label} · CAPP Form 3, section {ROMAN[i]}</p>
@@ -246,5 +261,42 @@ export function AddCredential() {
       )}
       {done && <Notice title="Credentials submitted" onClose={() => setDone(false)}>Your evaluator reviews them next. You can follow progress in Application Status.</Notice>}
     </>
+  );
+}
+
+// A15/A16 · Reuse credentials from the last BOR-approved evaluation. One form covers all of them.
+export function ReuseDialog({ onClose }) {
+  const { actions, applicant, journey, feedback, credsOpen, closed } = useMine();
+  const taken = journey.credentials.map((x) => x.reuseId);
+  const free = PAST_EVALUATION.items.filter((x) => !taken.includes(x.reuseId));
+  const [sel, setSel] = useState(free.map((x) => x.reuseId));
+  const [file, setFile] = useState(journey.borForm?.file || null);
+  const [err, setErr] = useState('');
+  const isOpen = feedback.some((x) => !x.resolved && x.itemId.startsWith('cred'));
+  if (!credsOpen || isOpen || journey.credsSubmitted || closed) return null;
+  const toggle = (id) => { setErr(''); setSel(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]); };
+  function submit() {
+    if (!file) return setErr('missing');
+    if (!sel.length && !journey.credentials.some((x) => x.reused)) return setErr('Select at least one credential to reuse.');
+    actions.reuseCredentials(applicant.id, PAST_EVALUATION.items.filter((x) => sel.includes(x.reuseId)), { file, number: PAST_EVALUATION.number, date: PAST_EVALUATION.date });
+    onClose();
+  }
+  return (
+    <Modal title="Reuse BOR-approved credentials" onClose={onClose} actions={<><Button onClick={submit}>{sel.length ? `Reuse ${sel.length} credential${sel.length > 1 ? 's' : ''}` : 'Save BOR form'}</Button><Button variant="ghost" onClick={onClose}>Cancel</Button></>}>
+      <p className="small muted">Choose which credentials from your last BOR-approved evaluation to bring in.</p>
+      {err === 'missing' && <Banner tone="error" title="BOR-approved form missing">Upload the BOR-approved form to reuse the credentials you picked. Without it, the reuse is rejected and nothing is added.</Banner>}
+      <div className="quote"><strong>Last BOR-approved evaluation: {PAST_EVALUATION.ay}</strong><br /><span className="small muted">BOR Resolution {PAST_EVALUATION.number} · Date evaluated: {fmtDate(PAST_EVALUATION.date)} · Rank: {PAST_EVALUATION.rank}</span></div>
+      <FilePicker label="BOR-approved form *" value={file} error={err === 'missing' ? 'Required · not attached. Upload the form to continue.' : ''} hint="Upload it once. It covers every credential you pick below." onChange={(v) => { setFile(v); setErr(''); }} />
+      <p><strong>Choose credentials to reuse ({sel.length} of {free.length} selected)</strong></p>
+      {free.length === 0 && <p className="small muted">You already added every credential from this evaluation.</p>}
+      {free.map((x) => (
+        <label key={x.reuseId} className={`item${sel.includes(x.reuseId) ? ' selected' : ''}`}>
+          <input type="checkbox" checked={sel.includes(x.reuseId)} onChange={() => toggle(x.reuseId)} />
+          <span className="item-main"><strong>{x.title}</strong><span className="small muted">{CRITERIA.find((k) => k.key === x.criterion)?.label} · {fmt(x.points)} raw points</span></span>
+        </label>
+      ))}
+      {err && err !== 'missing' && <p className="small error-text">{err}</p>}
+      <p className="small muted">Selected ones are added as Reused and can&apos;t be edited. Saved to your draft, not submitted.</p>
+    </Modal>
   );
 }
