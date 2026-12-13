@@ -32,7 +32,7 @@ export function Feedback() {
   const { feedback } = useMine();
   return (
     <>
-      <PageHeader title="Feedback & Corrections" sub="Corrections your evaluator asked for." />
+      <PageHeader title="Corrections" sub="Corrections your evaluator asked for." />
       {feedback.length === 0 ? (
         <Empty title="No feedback yet">Your evaluator has not requested any corrections.</Empty>
       ) : (

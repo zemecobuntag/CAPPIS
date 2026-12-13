@@ -30,7 +30,7 @@ export function Coa() {
     <>
       <BackLink to="/applicant/journey">My Promotion Journey</BackLink>
       <PageHeader title="Submit your COA" sub="Step 1 of 6" />
-      {fb && <Banner tone="warn" title="Your evaluator asked for a correction">Upload a corrected file and submit again. Details are in Feedback & Corrections.</Banner>}
+      {fb && <Banner tone="warn" title="Your evaluator asked for a correction">Upload a corrected file and submit again. Details are in Corrections.</Banner>}
       {draftMsg && <Banner tone="success">Draft saved. You can continue later.</Banner>}
       <Card>
         {journey.coa && (
@@ -88,7 +88,7 @@ export function Cfp() {
     <>
       <BackLink to="/applicant/journey">My Promotion Journey</BackLink>
       <PageHeader title="CFP requirements" sub="Step 2 of 6" />
-      {open('cfp') && <Banner tone="warn" title="Your evaluator asked for a correction">Resubmit the file that was flagged. Details are in Feedback & Corrections.</Banner>}
+      {open('cfp') && <Banner tone="warn" title="Your evaluator asked for a correction">Resubmit the file that was flagged. Details are in Corrections.</Banner>}
       {draftMsg && <Banner tone="success">Draft saved. You can continue later.</Banner>}
       <Card>
         {journey.cfp && (
