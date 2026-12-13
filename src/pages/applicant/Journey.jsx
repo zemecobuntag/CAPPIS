@@ -31,7 +31,7 @@ export function Journey() {
       <PageHeader title="My Promotion Journey" sub={`${c.ay} · ${applicant.rank} → ${applicant.appliedRank}`} actions={<Badge>{statusOf(applicant, state)}</Badge>} />
       <Banner tone="warn" title={`${submitted} of 3 stages submitted${closed ? '' : ` · ${daysLeft(c.deadline)} days left`}`}>
         Submit all three stages in order before {deadline}. Late submissions are rejected.
-        <div className="bar"><span style={{ width: `${(submitted / 3) * 100}%` }} /></div>
+        <span className="bar"><span style={{ width: `${(submitted / 3) * 100}%` }} /></span>
       </Banner>
       <div className="journey">
         <section className="stack">
