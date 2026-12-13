@@ -297,3 +297,6 @@ select[data-open] {
 .rev-item { border: 1px solid #dfe2ea; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
 .rev-item .doc-row { margin-bottom: 0; }
 .btn.disabled { opacity: .5; pointer-events: none; }
+
+
+.rank-big { font-size: 24px; font-weight: 700; color: var(--blue900); margin: 0 0 8px; }

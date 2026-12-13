@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Badge, Banner, Button, Card, Confirm, Empty, KV, Notice, PageHeader, Textarea, validateFile } from '../../components/ui.jsx';
 import { fmtDate, isPast } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
-import { BOR, DELIB, OUTCOME_TONE } from '../../data/outcomes.js';
+import { BOR, DELIB } from '../../data/outcomes.js';
 import { statusOf } from '../../data/mock.js';
+import { computePoints, fmt, sumRaw } from '../../lib/points.js';
 
 // A20/A21 · Final revisions after deliberation. HRMD writes one revision per line.
 const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
@@ -116,27 +117,67 @@ export function Revisions() {
   );
 }
 
+// A22 · Outcome of the application
+const ROMAN = ['I.', 'II.', 'III.', 'IV.', 'V.', 'VI.', 'VII.'];
+
 export function Outcome() {
-  const { state, applicant } = useMine();
+  const { state, applicant, journey } = useMine();
   const d = state.deliberation[applicant.id];
   const b = state.bor[applicant.id];
-  const notes = state.notifications[applicant.id] || [];
+  const status = statusOf(applicant, state);
+  const pts = journey.credentials.length ? computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup) : null;
+  const total = pts ? pts.total : applicant.points;
+  const approved = b?.decision === BOR.YES;
+  const history = state.activity.filter((a) => a.text.includes(applicant.name));
   return (
     <>
-      <PageHeader title="Outcome" />
+      <PageHeader title="Outcome of your application" sub={`${state.cycle.ay} promotion cycle · Status: ${status}`} actions={<Badge tone={b ? (approved ? 'green' : 'red') : d ? 'blue' : 'gray'}>{status}</Badge>} />
       {!d ? (
         <Empty title="No outcome yet">Your outcome appears here after the deliberation on {fmtDate(state.cycle.deliberation)}.</Empty>
       ) : (
-        <Card title="Deliberation outcome">
-          <div className="row"><Badge tone={OUTCOME_TONE[d.outcome] || 'gray'}>{d.outcome}</Badge><span className="small muted">{d.at}</span></div>
-          {d.remarks && <p>{d.remarks}</p>}
-          {d.corrections && <KV items={[['Required corrections', d.corrections], ['Revision deadline', fmtDate(d.revisionDeadline)]]} />}
-          {b ? <KV items={[['BOR decision', b.decision || BOR.YES], ['BOR resolution', b.number], ['Resolution date', fmtDate(b.date)]]} /> : d.outcome === DELIB.REC && <p className="muted">The BOR decision will appear here once HRMD records it.</p>}
-        </Card>
+        <>
+          {b ? (
+            <Banner tone={approved ? 'success' : 'error'} title={approved ? `Congratulations. The Board of Regents approved your promotion to ${applicant.appliedRank}.` : `The Board of Regents did not approve your promotion to ${applicant.appliedRank}.`}>
+              BOR Resolution {b.number} · {approved ? 'Approved' : 'Decided'} {fmtDate(b.date)}.{b.note ? ` ${b.note}` : ''}
+            </Banner>
+          ) : (
+            <Banner title={`Deliberation outcome: ${d.outcome}`}>{d.outcome === DELIB.REC ? 'The BOR decision will appear here once HRMD records it.' : d.remarks || 'HRMD recorded the committee\'s decision.'}</Banner>
+          )}
+          <div className="journey">
+            <Card title="Final points">
+              <p className="small muted">CAPP Form 2 · {applicant.appliedRank}</p>
+              {pts ? (
+                <div className="table-wrap"><table>
+                  <thead><tr><th></th><th>Evaluation criteria</th><th className="num">Total raw</th><th className="num">Weight</th><th className="num">Weighted</th></tr></thead>
+                  <tbody>
+                    {pts.rows.map((r, i) => <tr key={r.key}><td>{ROMAN[i]}</td><td>{r.label}</td><td className="num">{fmt(r.raw)}</td><td className="num">{r.weight}</td><td className="num">{fmt(r.weighted)}</td></tr>)}
+                    <tr><td></td><td colSpan="3">Sub-total</td><td className="num">{fmt(pts.subtotal)}</td></tr>
+                    <tr><td></td><td colSpan="3">Add (base points)</td><td className="num">{fmt(pts.base)}</td></tr>
+                    <tr className="total"><td></td><td colSpan="3">TOTAL (rounded: {Math.round(total)})</td><td className="num">{fmt(total)}</td></tr>
+                  </tbody>
+                </table></div>
+              ) : <KV items={[['Total points', fmt(total)]]} />}
+            </Card>
+            <Card title={approved ? 'Your new rank' : 'Rank applied for'}>
+              <p className="rank-big">{applicant.appliedRank}</p>
+              <KV items={[
+                ['Previous rank', applicant.rank],
+                ['Points', String(Math.round(total))],
+                ['CAPP deliberation', d.outcome],
+                ...(b ? [['BOR resolution', b.number], ['Resolution date', fmtDate(b.date)]] : []),
+              ]} />
+            </Card>
+          </div>
+          <Card title="How it was decided">
+            {history.length === 0 ? <p className="muted">No activity yet.</p> : (
+              <div className="table-wrap wrap"><table>
+                <thead><tr><th>Date</th><th>What happened</th></tr></thead>
+                <tbody>{history.map((h) => <tr key={h.id}><td>{h.at}</td><td>{h.text}</td></tr>)}</tbody>
+              </table></div>
+            )}
+          </Card>
+        </>
       )}
-      <Card title="Notices">
-        {notes.length === 0 ? <p className="muted">No notices yet.</p> : notes.map((n) => <div key={n.id}><p>{n.text}</p><p className="small muted">{n.at}</p></div>)}
-      </Card>
     </>
   );
 }
