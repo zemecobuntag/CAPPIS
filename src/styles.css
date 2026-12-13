@@ -277,3 +277,6 @@ select[data-open] {
 .doc-row.doc-missing { border-color: #c62828; }
 .doc-row.doc-fix { border-color: #e0b400; background: #fffbea; }
 .link { color: var(--blue900); font-weight: 500; }
+
+.row-current td { background: var(--yellow100); }
+.table-wrap.wrap td { white-space: normal; }

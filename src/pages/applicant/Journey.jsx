@@ -4,7 +4,7 @@ import { fmtDate } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
 // Minimum points for level I of each rank (ISRP, Figma A4).
-const MIN_POINTS = { Instructor: 30, 'Assistant Professor': 60, 'Associate Professor': 100, Professor: 155 };
+const MIN_POINTS = { Instructor: 30, 'Assistant Professor': 60, 'Associate Professor': 100, 'Full Professor': 155 };
 const TONES = { Submitted: 'green', Open: 'green', 'For revision': 'yellow', Closed: 'red', Locked: 'gray' };
 const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
 
@@ -57,6 +57,13 @@ export function Journey() {
               ['Deliberation', fmtDate(c.deliberation)],
               ['Revision deadline', `${fmtDate(c.revisionDeadline)}, 5:00 PM`],
             ]} />
+            <Button variant="secondary" to="/applicant/cycle">View promotion cycle</Button>
+          </Card>
+          <Card title="Before you start">
+            <div className="list">
+              <div className="doc-row"><div className="item-main"><strong>Orientation</strong><p className="small muted">Slides and templates from HRMD</p></div><Button size="sm" variant="secondary" to="/applicant/orientation">View</Button></div>
+              <div className="doc-row"><div className="item-main"><strong>Rank credentials overview</strong><p className="small muted">Requirements and points per rank</p></div><Button size="sm" variant="secondary" to="/applicant/ranks">View</Button></div>
+            </div>
           </Card>
           <Card title="Your target">
             <KV items={[

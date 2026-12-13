@@ -50,6 +50,9 @@ export default function App() {
       <Route path="/applicant" element={<RequireRole role="applicant" />}>
         <Route index element={<A.Dashboard />} />
         <Route path="journey" element={<A.Journey />} />
+        <Route path="cycle" element={<A.CycleInfo />} />
+        <Route path="orientation" element={<A.Orientation />} />
+        <Route path="ranks" element={<A.Ranks />} />
         <Route path="coa" element={<A.Coa />} />
         <Route path="cfp" element={<A.Cfp />} />
         <Route path="credentials" element={<A.Credentials />} />
