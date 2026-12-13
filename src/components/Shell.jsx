@@ -21,12 +21,10 @@ const ROLE_LABEL = {
 const MENUS = {
   applicant: [
     ['/applicant', 'Dashboard', true, ['/applicant/notifications']],
-    ['/applicant/journey', 'My Promotion Journey'],
-    ['/applicant/credentials', 'Rank Credentials'],
+    ['/applicant/journey', 'My Promotion Journey', false, ['/applicant/credentials', '/applicant/reuse', '/applicant/coa', '/applicant/cfp']],
     ['/applicant/status', 'Application Status'],
-    ['/applicant/feedback', 'Feedback & Corrections'],
-    ['/applicant/revisions', 'Final Revisions'],
-    ['/applicant/outcome', 'Outcome & Notices'],
+    ['/applicant/feedback', 'Corrections', false, ['/applicant/revisions']],
+    ['/applicant/outcome', 'Outcome'],
   ],
   evaluator: [
     ['/evaluator', 'Assigned Applicants', true, ['/evaluator/applicant/']],
