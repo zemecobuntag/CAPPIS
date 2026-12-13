@@ -1,45 +1,117 @@
 import { useState } from 'react';
-import { Badge, Banner, Button, Card, Empty, FilePicker, KV, Notice, PageHeader, validateFile } from '../../components/ui.jsx';
+import { Badge, Banner, Button, Card, Confirm, Empty, KV, Notice, PageHeader, Textarea, validateFile } from '../../components/ui.jsx';
 import { fmtDate, isPast } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 import { BOR, DELIB, OUTCOME_TONE } from '../../data/outcomes.js';
+import { statusOf } from '../../data/mock.js';
+
+// A20/A21 · Final revisions after deliberation. HRMD writes one revision per line.
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
 
 export function Revisions() {
   const { state, actions, applicant, journey } = useMine();
-  const [file, setFile] = useState(null);
-  const [err, setErr] = useState('');
-  const [done, setDone] = useState(false);
   const delib = state.deliberation[applicant.id];
-  const deadline = delib?.revisionDeadline || state.cycle.revisionDeadline;
-  const closedRev = isPast(deadline);
-  function submit() {
-    const m = validateFile(file);
-    setErr(m);
-    if (!m) { actions.submitRevision(applicant.id, file); setDone(true); setFile(null); }
+  const saved = journey.revision;
+  const [files, setFiles] = useState(saved?.files || {});
+  const [note, setNote] = useState(saved?.note || '');
+  const [err, setErr] = useState('');
+  const [confirm, setConfirm] = useState(false);
+  const [msg, setMsg] = useState('');
+  const deadlineIso = delib?.revisionDeadline || state.cycle.revisionDeadline;
+  const deadline = `${fmtDate(deadlineIso)}, 5:00 PM`;
+  const closed = isPast(deadlineIso);
+  const items = (delib?.corrections || '').split('\n').map((t) => t.replace(/^\s*([-•*]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+  const ready = items.filter((_, i) => files[i]).length;
+  const status = closed ? 'Revision closed' : statusOf(applicant, state);
+  const activity = state.activity.filter((a) => a.text.includes(applicant.name)).slice(0, 3);
+
+  function pick(i) {
+    return (e) => {
+      const f = e.target.files?.[0];
+      e.target.value = '';
+      if (!f) return;
+      const m = validateFile(f);
+      setErr(m);
+      if (!m) setFiles({ ...files, [i]: { name: f.name, size: f.size } });
+    };
   }
+  function itemState(i) {
+    if (saved?.submitted && files[i] && files[i] === saved.files[i]) return ['Submitted', 'green'];
+    if (closed) return ['Not submitted', 'gray'];
+    return files[i] ? ['Ready', 'green'] : ['To do', 'gray'];
+  }
+
   return (
     <>
-      <PageHeader title="Final Revisions" />
-      <Banner tone="warn" title={`Last day: ${fmtDate(deadline)}`}>
-        Revisions are due within 3 to 5 days after the deliberation.
-      </Banner>
+      <PageHeader title="Final revisions after deliberation" sub={delib ? `The committee deliberated on your application on ${fmtDate(state.cycle.deliberation)}` : undefined} actions={delib && <Badge tone={closed ? 'red' : 'blue'}>{status}</Badge>} />
       {!delib ? (
-        <Empty title="Revisions are not open yet">They open after HRMD records the deliberation outcome ({fmtDate(state.cycle.deliberation)}).</Empty>
+        <Empty title="Final revisions are not open yet">They open after HRMD records the deliberation outcome ({fmtDate(state.cycle.deliberation)}).</Empty>
+      ) : items.length === 0 ? (
+        <Empty title="No revisions requested">The committee did not ask for any final revisions.</Empty>
       ) : (
         <>
-          {delib.corrections && <Card title="Required corrections"><p>{delib.corrections}</p></Card>}
-          <Card title="Upload revised document">
-            {journey.revisionFile && <p>Last upload: <strong>{journey.revisionFile.name}</strong></p>}
-            {closedRev ? <p className="muted">The revision deadline has passed, so uploads are closed. Contact HRMD.</p> : (
-              <>
-                <FilePicker label="Revised document" value={file} error={err} onChange={(f) => { setFile(f); setErr(''); }} />
-                <Button onClick={submit}>Submit revision</Button>
-              </>
-            )}
-          </Card>
+          {closed ? (
+            <Banner tone="error" title="Final revisions are closed">The revision deadline was {deadline}, and late revisions are not accepted. Your application goes to the BOR as deliberated.</Banner>
+          ) : (
+            <Banner title={`You can submit final revisions until ${deadline} · ${daysLeft(deadlineIso)} days left`}>Submit only the revisions the committee asked for. Each one is recorded in the Process Activity Log.</Banner>
+          )}
+          <div className="journey">
+            <Card title="Revisions requested by the committee">
+              <p className="small muted">From the deliberation on {fmtDate(state.cycle.deliberation)}</p>
+              {items.map((text, i) => {
+                const [label, tone] = itemState(i);
+                return (
+                  <div className="rev-item" key={i}>
+                    <div className="row-between">
+                      <strong>Revision {i + 1} of {items.length}</strong>
+                      <Badge tone={tone}>{label}</Badge>
+                    </div>
+                    <p className="quote">&quot;{text}&quot;</p>
+                    <div className="doc-row">
+                      <div className="item-main">
+                        {files[i] ? <p className="small link">Attached: {files[i].name}</p> : <p className="small muted">No file yet</p>}
+                      </div>
+                      <label className={`btn btn-secondary btn-sm${closed ? ' disabled' : ''}`} aria-disabled={closed}>
+                        {files[i] ? 'Replace' : 'Upload file'}
+                        <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={pick(i)} disabled={closed} hidden />
+                      </label>
+                    </div>
+                  </div>
+                );
+              })}
+              {err && <p className="small error-text">{err}</p>}
+              <Textarea label="Note to the committee (optional)" placeholder="Add context for your revisions" rows={2} value={note} onChange={(e) => setNote(e.target.value)} disabled={closed} />
+            </Card>
+            <aside className="stack">
+              <Card title="Submit final revisions">
+                <KV items={[
+                  ['Revision deadline', deadline],
+                  ['Ready', `${ready} of ${items.length}`],
+                  ['Status', <Badge key="s" tone={closed ? 'red' : 'blue'}>{closed ? 'Closed' : status}</Badge>],
+                ]} />
+                <div className="stack">
+                  <Button onClick={() => (ready ? setConfirm(true) : setErr('Upload at least one revised file to submit.'))} disabled={closed}>Submit final revisions</Button>
+                  <Button variant="secondary" onClick={() => { actions.saveRevision(applicant.id, files, note.trim(), false); setMsg('Draft saved'); }} disabled={closed}>Save draft</Button>
+                </div>
+                <p className="small muted">{closed ? 'Submitting is turned off after the revision deadline.' : 'You can submit more than once before the deadline.'}</p>
+              </Card>
+              <Card title="Process Activity Log">
+                {activity.length === 0 ? <p className="muted">No activity yet.</p> : (
+                  <ul className="activity">
+                    {activity.map((a) => <li key={a.id}>{a.text}<br /><span className="small muted">{a.at}</span></li>)}
+                  </ul>
+                )}
+              </Card>
+            </aside>
+          </div>
         </>
       )}
-      {done && <Notice title="Revision submitted" onClose={() => setDone(false)}>HRMD can see your revised document.</Notice>}
+      {confirm && (
+        <Confirm title="Submit final revisions?" confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.saveRevision(applicant.id, files, note.trim(), true); setConfirm(false); setMsg('Final revisions submitted'); }}>
+          {ready} of {items.length} revisions will be sent to HRMD. You can submit again before {deadline}.
+        </Confirm>
+      )}
+      {msg && <Notice title={msg} onClose={() => setMsg('')}>{msg === 'Draft saved' ? 'Your draft is not submitted yet.' : 'HRMD can see your revised files.'}</Notice>}
     </>
   );
 }

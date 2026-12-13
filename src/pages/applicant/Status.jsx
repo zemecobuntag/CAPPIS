@@ -106,6 +106,9 @@ export function Feedback() {
   return (
     <>
       <PageHeader title="Evaluator feedback and corrections" sub="Requested corrections from your evaluators" actions={<Badge tone={status === 'For Revision' ? 'yellow' : 'blue'}>{status}</Badge>} />
+      {state.deliberation[applicant.id]?.corrections && (
+        <Banner title="The committee asked for final revisions" action={<Button size="sm" to="/applicant/revisions">Open final revisions</Button>}>Submit them by {fmtDate(state.deliberation[applicant.id].revisionDeadline || state.cycle.revisionDeadline)}, 5:00 PM.</Banner>
+      )}
       {openOnes.length > 0 && (
         <Banner tone="warn" title={`${openOnes.length} correction${openOnes.length > 1 ? 's are' : ' is'} waiting for you · resubmit by ${deadline}`}>Fix each item, then resubmit the stage it belongs to.</Banner>
       )}

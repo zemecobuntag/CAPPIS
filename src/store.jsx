@@ -238,10 +238,10 @@ function makeActions(mutate) {
         log(d, `${a.name} submitted rank credentials.`);
       });
     },
-    submitRevision(applicantId, file) {
+    saveRevision(applicantId, files, note, submit) {
       mutate((d) => {
-        d.journeys[applicantId].revisionFile = file;
-        log(d, `${findApplicant(d, applicantId).name} uploaded a final revision.`);
+        d.journeys[applicantId].revision = { files, note, submitted: submit };
+        log(d, `${findApplicant(d, applicantId).name} ${submit ? 'submitted final revisions' : 'saved a draft of the final revisions'}.`);
       });
     },
     markRead(applicantId) {
