@@ -284,3 +284,11 @@ select[data-open] {
 .card-fix { outline: 2px solid #e0b400; }
 .quote { background: var(--g100); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
 .ok-text { color: var(--green); }
+
+
+.activity { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.activity li { position: relative; padding-left: 16px; }
+.activity li::before { content: ''; position: absolute; left: 0; top: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--blue900); }
+.meanings { margin: 0; display: grid; gap: 8px; }
+.meanings dt { font-weight: 600; }
+.meanings dd { margin: 0; }
