@@ -193,11 +193,14 @@ function makeActions(mutate) {
     saveCoaDraft(applicantId, file) {
       mutate((d) => {
         d.journeys[applicantId].coaDraft = file;
+        d.journeys[applicantId].coaSavedAt = stamp();
       });
     },
+
     saveCfpDraft(applicantId, files) {
       mutate((d) => {
         d.journeys[applicantId].cfpDraft = files;
+        d.journeys[applicantId].cfpSavedAt = stamp();
       });
     },
     addCredential(applicantId, cred) {

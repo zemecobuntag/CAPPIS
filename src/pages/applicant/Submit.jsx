@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Check, Confirm, Input, KV, Notice, PageHeader, validateFile } from '../../components/ui.jsx';
 import { CFP_GROUPS, CFP_ITEMS, cfpMissing } from '../../lib/cfp.js';
-import { fmtDate, stamp } from '../../lib/format.js';
+import { daysLeft, fmtDate, stamp } from '../../lib/format.js';
 import { useMine, LockedNotice, StageBar, STATUS_TONE } from './shared.jsx';
 
 export function Coa() {
@@ -64,7 +64,7 @@ export function Coa() {
       ) : journey.coa ? (
         <Banner tone="success" title="COA submitted">CFP requirements are now open. You can change your COA only if your evaluator asks for a correction.</Banner>
       ) : (
-        <Banner title={`Submission is open until ${deadline}`}>Submit the COA first. CFP requirements open once your COA is submitted.</Banner>
+        <Banner title={`Submission is open until ${deadline} · ${daysLeft(c.deadline)} days left`}>Submit the COA first. CFP requirements open once your COA is submitted.</Banner>
       )}
       <div className="journey">
         <Card title="Required documents">
@@ -94,7 +94,7 @@ export function Coa() {
             [isOpen ? 'Revision deadline' : 'Deadline', deadline],
             isOpen ? ['To fix', '1 document'] : ['Documents', `${file ? 1 : 0} of 1 uploaded`],
             ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>],
-            journey.coa ? ['Submitted', 'Yes'] : ['Last saved', journey.coaDraft ? 'Draft saved' : 'Not saved yet'],
+            journey.coa ? ['Submitted', 'Yes'] : ['Last saved', draftMsg || journey.coaSavedAt || 'Not saved yet'],
           ]} />
           <div className="stack">
             <Button onClick={submit} disabled={!canEdit}>{isOpen ? 'Resubmit COA' : 'Submit COA'}</Button>
@@ -193,7 +193,7 @@ export function Cfp() {
       ) : journey.cfp ? (
         <Banner tone="success" title="CFP requirements submitted">Your evaluator reviews them next. Credentials open once you get a Passed CFP outcome.</Banner>
       ) : (
-        <Banner title={`Your COA is submitted. CFP requirements are open until ${deadline}.`}>Credentials open once your CFP requirements are submitted and passed.</Banner>
+        <Banner title={`Your COA is submitted. CFP requirements are open until ${deadline} · ${daysLeft(c.deadline)} days left`}>Credentials open once your CFP requirements are submitted and passed.</Banner>
       )}
       <div className="journey">
         <section className="stack">
@@ -242,7 +242,7 @@ export function Cfp() {
             [isOpen ? 'Revision deadline' : 'Deadline', deadline],
             isOpen ? ['To fix', `${fbs.length} item${fbs.length > 1 ? 's' : ''}`] : ['Items', `${complete} of ${CFP_ITEMS.length} complete`],
             ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>],
-            journey.cfp ? ['Submitted', 'Yes'] : ['Last saved', draftMsg || (journey.cfpDraft ? 'Draft saved' : 'Not saved yet')],
+            journey.cfp ? ['Submitted', 'Yes'] : ['Last saved', draftMsg || journey.cfpSavedAt || 'Not saved yet'],
           ]} />
           <div className="stack">
             <Button onClick={submit} disabled={lockedOut || (!isOpen && !!journey.cfp)}>{isOpen ? 'Resubmit CFP requirements' : 'Submit CFP requirements'}</Button>
