@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Badge, Banner, Button, Card, Confirm, Empty, KV, Notice, PageHeader, Textarea, validateFile } from '../../components/ui.jsx';
 import { fmtDate, isPast } from '../../lib/format.js';
-import { useMine } from './shared.jsx';
+import { useMine, PAST_EVALUATION } from './shared.jsx';
 import { BOR, DELIB } from '../../data/outcomes.js';
 import { statusOf } from '../../data/mock.js';
-import { computePoints, fmt, sumRaw } from '../../lib/points.js';
+import { CRITERIA, computePoints, fmt, sumRaw } from '../../lib/points.js';
 
 // A20/A21 · Final revisions after deliberation. HRMD writes one revision per line.
 const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
@@ -200,6 +200,45 @@ export function Notifications() {
           ))}
         </div>
       )}
+    </>
+  );
+}
+
+// A23 · Credential History (view-only). Teaching efficiency is per semester, so it is never listed.
+export function CredentialHistory() {
+  const { state, applicant, journey } = useMine();
+  const b = state.bor[applicant.id];
+  const reusedNow = journey.credentials.filter((c) => c.reused).length;
+  const groups = [
+    b?.decision === BOR.YES && {
+      ay: state.cycle.ay, rank: applicant.appliedRank, number: b.number, date: b.date, note: 'Latest, used for your next reuse',
+      items: journey.credentials.filter((c) => !c.reused),
+    },
+    { ...PAST_EVALUATION, note: reusedNow ? `${reusedNow} reused in ${state.cycle.ay}` : '' },
+  ].filter(Boolean).map((g) => ({ ...g, items: g.items.filter((c) => c.criterion !== 'teaching') }));
+  const section = (k) => CRITERIA.findIndex((c) => c.key === k);
+  return (
+    <>
+      <PageHeader title="Credential History" sub="Credentials the BOR approved, grouped by evaluation. This page is view-only." />
+      <Banner title="One BOR-approved form covers a whole evaluation.">To reuse, go to My Promotion Journey › Credentials and click &quot;Reuse previous credentials&quot;. Attach the form once, then pick which of its credentials to bring in.</Banner>
+      {groups.map((g) => (
+        <Card key={g.ay} title={<>{g.ay} <Badge tone="blue">{g.rank}</Badge></>}>
+          <p className="small muted">BOR Res. {g.number} · Date evaluated {fmtDate(g.date)} · {g.items.length} credential{g.items.length === 1 ? '' : 's'}{g.note ? ` · ${g.note}` : ''}</p>
+          <div className="table-wrap wrap"><table>
+            <thead><tr><th>Criterion</th><th>Credential</th><th className="num">Raw points</th></tr></thead>
+            <tbody>
+              {g.items.map((c) => (
+                <tr key={c.id || c.reuseId}>
+                  <td>{ROMAN[section(c.criterion)]} {CRITERIA[section(c.criterion)]?.label}</td>
+                  <td><strong>{c.title}</strong>{(c.type || c.date) && <><br /><span className="small muted">{[c.type, fmtDate(c.date)].filter(Boolean).join(' · ')}</span></>}</td>
+                  <td className="num">{fmt(c.points)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table></div>
+        </Card>
+      ))}
+      <p className="small muted">Teaching efficiency ratings are not listed because they are per semester and can&apos;t be reused.</p>
     </>
   );
 }

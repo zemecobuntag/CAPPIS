@@ -2,13 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, FilePicker, Input, PageHeader, validateFile } from '../../components/ui.jsx';
 import { CRITERIA } from '../../lib/points.js';
-import { useMine, LockedNotice } from './shared.jsx';
+import { useMine, LockedNotice, PAST_EVALUATION } from './shared.jsx';
 
-const PREVIOUS = [
-  { reuseId: 'f2', title: 'Form 2 · Previous ISRP', criterion: 'education', points: 20 },
-  { reuseId: 'f3', title: 'Form 3 · Previous evaluation', criterion: 'experience', points: 6 },
-  { reuseId: 'f14', title: 'Form 14', criterion: 'productivity', points: 10 },
-];
+const PREVIOUS = PAST_EVALUATION.items;
 
 export function Reuse() {
   const { actions, applicant, journey, open, credsOpen, closed } = useMine();

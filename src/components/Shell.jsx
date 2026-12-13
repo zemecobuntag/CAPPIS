@@ -25,6 +25,7 @@ const MENUS = {
     ['/applicant/status', 'Application Status'],
     ['/applicant/feedback', 'Corrections', false, ['/applicant/revisions']],
     ['/applicant/outcome', 'Outcome'],
+    ['/applicant/history', 'Credential History'],
   ],
   evaluator: [
     ['/evaluator', 'Assigned Applicants', true, ['/evaluator/applicant/']],

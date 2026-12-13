@@ -64,3 +64,14 @@ export function StageBar({ items, current }) {
     </ol>
   );
 }
+
+
+// Demo: one earlier BOR-approved evaluation (values from the Figma A23 example). Reuse and Credential History both read it.
+export const PAST_EVALUATION = {
+  ay: 'AY 2019–2020', rank: 'Assistant Professor', number: 'No. 112, s. 2019', date: '2019-06-30',
+  items: [
+    { reuseId: 'f2', title: 'Form 2 · Previous ISRP', criterion: 'education', points: 20 },
+    { reuseId: 'f3', title: 'Form 3 · Previous evaluation', criterion: 'experience', points: 6 },
+    { reuseId: 'f14', title: 'Form 14', criterion: 'productivity', points: 10 },
+  ],
+};

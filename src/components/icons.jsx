@@ -56,6 +56,7 @@ export const MENU_ICONS = {
   '/applicant/feedback': 'message-square',
   '/applicant/revisions': 'refresh-cw',
   '/applicant/outcome': 'bell',
+  '/applicant/history': 'database',
   '/evaluator': 'users',
   '/evaluator/coa-cfp': 'file-check',
   '/evaluator/credentials': 'clipboard-check',
