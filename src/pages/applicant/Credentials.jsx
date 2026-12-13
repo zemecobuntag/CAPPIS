@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
+import { Link, useParams } from 'react-router-dom';
+import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Modal, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
 import { fmtDate, stamp } from '../../lib/format.js';
 import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, sumRaw } from '../../lib/points.js';
 import { useMine, LockedNotice, StageBar, STATUS_TONE } from './shared.jsx';
@@ -125,23 +125,32 @@ export function Credentials() {
   );
 }
 
+// A14 · One criterion: its credentials, its points, and the Add credential popup (A14c/A14d)
 export function AddCredential() {
   const { criterion } = useParams();
-  const { state, actions, applicant, credsOpen, journey, open, closed, revClosed } = useMine();
-  const nav = useNavigate();
-  const meta = CRITERIA.find((c) => c.key === criterion);
-  const types = (state.setup.types?.[criterion] ?? CREDENTIAL_TYPES[criterion] ?? []).filter((t) => !t.retired);
+  const { state, actions, applicant, journey, feedback, credsOpen, closed, revClosed } = useMine();
+  const [adding, setAdding] = useState(false);
   const [f, setF] = useState({ type: '0', title: '', date: '', file: null });
   const [errs, setErrs] = useState({});
+  const [draftMsg, setDraftMsg] = useState('');
+  const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
-  if (!meta) return <Empty title="Criterion not found" action={<Button to="/applicant/credentials">Back to Rank Credentials</Button>} />;
+  const i = CRITERIA.findIndex((k) => k.key === criterion);
+  const meta = CRITERIA[i];
+  if (!meta) return <Empty title="Criterion not found" action={<Button to="/applicant/credentials">Back to Credentials</Button>} />;
   if (!credsOpen) return <LockedNotice text="Your evaluator must record a Passed CFP outcome first." />;
-  const editable = open('cred') ? !revClosed : !journey.credsSubmitted && !closed;
-  if (!editable) return <LockedNotice text="Credentials can no longer be added. Check the deadline or contact HRMD." to="/applicant/credentials" />;
-  if (types.length === 0) return <Empty title="No requirements available" action={<Button to="/applicant/credentials">Back to Rank Credentials</Button>}>All requirements in this category are retired.</Empty>;
+  const types = (state.setup.types?.[criterion] ?? CREDENTIAL_TYPES[criterion] ?? []).filter((t) => !t.retired);
+  const fbs = feedback.filter((x) => !x.resolved && x.itemId.startsWith('cred'));
+  const isOpen = fbs.length > 0;
+  const canEdit = isOpen ? !revClosed : !journey.credsSubmitted && !closed;
+  const status = isOpen ? 'For Revision' : journey.credsSubmitted ? 'Submitted' : 'Draft';
+  const deadline = `${fmtDate(isOpen ? state.cycle.revisionDeadline : state.cycle.deadline)}, 5:00 PM`;
+  const pts = computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup);
+  const row = pts.rows[i];
+  const items = journey.credentials.filter((x) => x.criterion === criterion);
+  const missingBor = journey.credentials.some((x) => x.reused) && !journey.borForm;
 
-  function submit(e) {
-    e.preventDefault();
+  function add() {
     const er = {};
     if (!f.title.trim()) er.title = 'Enter a title for this credential.';
     if (!f.date) er.date = 'Choose the date on the document.';
@@ -152,22 +161,90 @@ export function AddCredential() {
     if (Object.keys(er).length) return;
     const t = types[Number(f.type)];
     actions.addCredential(applicant.id, { criterion, title: f.title.trim(), type: t.label, points: t.points, date: f.date, file: f.file });
-    setDone(true);
+    setAdding(false);
+    setF({ type: '0', title: '', date: '', file: null });
   }
+
   return (
     <>
-      <BackLink to="/applicant/credentials">Rank Credentials</BackLink>
-      <PageHeader title={`Add credential`} sub={`${meta.label}. ${meta.hint}`} />
-      <Card>
-        <form className="form" onSubmit={submit} noValidate>
-          <Select label="Credential type" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} options={types.map((t, i) => ({ value: String(i), label: `${t.label} (${t.points} raw points)` }))} />
-          <Input label="Title" value={f.title} error={errs.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
-          <Input label="Date on the document" type="date" value={f.date} error={errs.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
-          <FilePicker label="Document" value={f.file} error={errs.file} onChange={(v) => { setF({ ...f, file: v }); setErrs({ ...errs, file: '' }); }} />
-          <Button type="submit">Save credential</Button>
-        </form>
-      </Card>
-      {done && <Notice title="Credential added" onClose={() => nav('/applicant/credentials')}>The credential is added to {meta.label}. Your points update automatically.</Notice>}
+      <BackLink to="/applicant/credentials">Credentials</BackLink>
+      <PageHeader title={`${ROMAN[i]}. ${meta.label}`} sub={`Criterion ${i + 1} of ${CRITERIA.length} · CAPP Form 3, section ${ROMAN[i]} · Points computed from the Rank/Credential Setup`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
+      <StageBar items={[['COA', 'Accepted'], ['CFP requirements', 'Accepted'], ['Credentials', isOpen ? 'For revision' : journey.credsSubmitted ? 'Submitted' : 'In progress']]} current={2} />
+      {draftMsg && <Banner tone="success" title={`Draft saved at ${draftMsg}`}>Your credentials are not submitted yet. Points were recomputed for the draft. Submit before {deadline}.</Banner>}
+      <div className="crit-layout">
+        <nav className="crit-nav" aria-label="Criteria">
+          {CRITERIA.map((k, j) => (
+            <Link key={k.key} to={`/applicant/credentials/add/${k.key}`} className={k.key === criterion ? 'active' : ''} aria-current={k.key === criterion ? 'page' : undefined}>
+              <strong>{ROMAN[j]}. {k.label}</strong>
+              <span className="small muted">{fmt(pts.rows[j].weighted)} weighted pts</span>
+            </Link>
+          ))}
+        </nav>
+        <Card title="Your credentials">
+          <p className="small muted">{meta.hint}</p>
+          {items.length === 0 && <p className="muted">No credentials added yet.</p>}
+          {items.map((it) => {
+            const fb = fbs.find((x) => x.itemId === `cred-${it.id}`);
+            return (
+              <div key={it.id} className={`rev-item${fb ? ' doc-fix' : ''}`}>
+                <div className="row-between">
+                  <div>
+                    <strong>{it.title}</strong>
+                    <p className="small muted">{it.reused ? 'Reused from a BOR-approved evaluation' : [it.type, fmtDate(it.date)].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <div className="row">
+                    {it.reused && <Badge tone="blue">Reused · BOR-approved</Badge>}
+                    <span className="pts-box"><strong>{fmt(it.points)}</strong><span className="small muted">pts · computed</span></span>
+                  </div>
+                </div>
+                <div className="doc-row">
+                  <div className="item-main"><p className="small link">{it.reused ? `Attached: ${journey.borForm?.file?.name || 'BOR-approved form missing'}` : `Attached: ${it.file?.name || 'no file'}`}</p></div>
+                  {canEdit && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}
+                </div>
+                {fb && <p className="small">Evaluator: &quot;{fb.note}&quot;</p>}
+              </div>
+            );
+          })}
+          {canEdit && (
+            <div className="row">
+              <Button variant="secondary" onClick={() => setAdding(true)} disabled={types.length === 0}>+ Add credential</Button>
+              <Button variant="secondary" to="/applicant/credentials/reuse">Reuse BOR-approved credentials</Button>
+            </div>
+          )}
+          {canEdit && types.length === 0 && <p className="small muted">All credential types in this criterion are retired.</p>}
+        </Card>
+        <aside className="stack">
+          <Card title="Points for this criterion">
+            <p className="small muted">Computed by the system. You can&apos;t edit points.</p>
+            <KV items={[['Raw points', fmt(row.raw)], [`Weight (${applicant.appliedRank})`, String(row.weight)], ['Weighted points', fmt(row.weighted)]]} />
+          </Card>
+          <Card title="Submission">
+            <KV items={[['Deadline', deadline], ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>], ['Last saved', draftMsg || (journey.draftSaved ? 'Draft saved' : 'Not saved yet')]]} />
+            <div className="stack">
+              <Button disabled={!canEdit || journey.credentials.length === 0 || missingBor} onClick={() => setConfirm(true)}>{isOpen ? 'Resubmit credentials' : 'Submit credentials'}</Button>
+              {!journey.credsSubmitted && <Button variant="secondary" disabled={!canEdit} onClick={() => { actions.saveDraft(applicant.id); setDraftMsg(stamp()); }}>Save draft</Button>}
+            </div>
+            <p className="small muted">{missingBor ? 'Attach the BOR-approved form to submit reused credentials.' : 'Points update when you save or submit.'}</p>
+          </Card>
+        </aside>
+      </div>
+      {adding && (
+        <Modal title="Add credential" onClose={() => setAdding(false)} actions={<><Button onClick={add}>Add credential</Button><Button variant="ghost" onClick={() => setAdding(false)}>Cancel</Button></>}>
+          <p className="small muted">{ROMAN[i]}. {meta.label} · CAPP Form 3, section {ROMAN[i]}</p>
+          <Select label="Credential type *" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} options={types.map((t, j) => ({ value: String(j), label: t.label }))} />
+          <Input label="Title *" value={f.title} error={errs.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+          <Input label="Date on the document *" type="date" value={f.date} error={errs.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+          <FilePicker label="Supporting document *" value={f.file} error={errs.file} onChange={(v) => { setF({ ...f, file: v }); setErrs({ ...errs, file: '' }); }} />
+          <div className="pts-preview"><span>Points preview<br /><span className="small muted">Raw points for this type, computed on save</span></span><strong>{fmt(types[Number(f.type)]?.points)}</strong></div>
+          <p className="small muted">Saved as part of your draft. It is not submitted until you click Submit credentials.</p>
+        </Modal>
+      )}
+      {confirm && (
+        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(true); }}>
+          Your points are computed automatically after you submit.
+        </Confirm>
+      )}
+      {done && <Notice title="Credentials submitted" onClose={() => setDone(false)}>Your evaluator reviews them next. You can follow progress in Application Status.</Notice>}
     </>
   );
 }
