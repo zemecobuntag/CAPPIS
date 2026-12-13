@@ -21,7 +21,7 @@ const ROLE_LABEL = {
 const MENUS = {
   applicant: [
     ['/applicant', 'Dashboard', true, ['/applicant/notifications']],
-    ['/applicant/journey', 'My Promotion Journey', false, ['/applicant/credentials', '/applicant/reuse', '/applicant/coa', '/applicant/cfp']],
+    ['/applicant/journey', 'My Promotion Journey', false, ['/applicant/credentials', '/applicant/coa', '/applicant/cfp', '/applicant/cycle', '/applicant/orientation', '/applicant/ranks']],
     ['/applicant/status', 'Application Status'],
     ['/applicant/feedback', 'Corrections', false, ['/applicant/revisions']],
     ['/applicant/outcome', 'Outcome'],
