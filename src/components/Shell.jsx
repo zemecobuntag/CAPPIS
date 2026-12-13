@@ -90,9 +90,10 @@ function Shell({ user }) {
   const initials = user.name.split(/\s+/).map((w) => w[0]).join('').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 
   const menu = MENUS[user.role];
+  const current = menu.find(([to, , end, also = []]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x)));
   return (
     <div className="app">
-      <header className="topbar">
+      <header className={`topbar${user.role === 'applicant' ? ' topbar-light' : ''}`}>
         <button type="button" className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h16" />
@@ -102,6 +103,7 @@ function Shell({ user }) {
           <span className="logo">C</span>
           <span className="brand-name">CAPPIS</span>
         </div>
+        {current && <span className="topbar-title">{current[1]}</span>}
         <div className="topbar-user">
           {user.role === 'applicant' && (
             <button type="button" className="icon-btn" aria-label={`Notifications, ${unread} unread`} onClick={() => nav('/applicant/notifications')}>

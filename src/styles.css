@@ -318,3 +318,13 @@ tr.group-row td { background: var(--g100); font-weight: 700; color: var(--blue90
 .pts-box { display: grid; text-align: right; background: var(--g100); border-radius: 8px; padding: 4px 10px; }
 .pts-preview { display: flex; justify-content: space-between; align-items: center; background: var(--yellow100); border-radius: 8px; padding: 10px 14px; }
 .pts-preview strong { font-size: 22px; color: var(--blue900); }
+
+
+/* Figma top bar (applicant): white, page title on the left. Desktop only; phones keep the dark bar with the menu button. */
+.topbar-title { display: none; font-size: 20px; font-weight: 600; }
+@media (min-width: 900px) {
+  .topbar-title { display: block; }
+  .topbar-light { background: #fff; color: var(--blue900); border-bottom: 1px solid #e3e5ee; }
+  .topbar-light .acct-btn { border-color: #dfe2ea; }
+  .topbar-light .acct-btn:hover, .topbar-light .acct-btn[aria-expanded='true'] { background: var(--g100); }
+}
