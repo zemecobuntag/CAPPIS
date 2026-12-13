@@ -280,3 +280,7 @@ select[data-open] {
 
 .row-current td { background: var(--yellow100); }
 .table-wrap.wrap td { white-space: normal; }
+
+.card-fix { outline: 2px solid #e0b400; }
+.quote { background: var(--g100); border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+.ok-text { color: var(--green); }
