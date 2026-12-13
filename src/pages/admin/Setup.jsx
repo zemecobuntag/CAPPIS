@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../../store.jsx';
-import { Badge, Button, Card, Confirm, Input, Modal, Notice, PageHeader, Select } from '../../components/ui.jsx';
+import { Badge, Button, Card, Confirm, Input, Modal, Notice, Select } from '../../components/ui.jsx';
 import { CRITERIA, RANK_NAMES } from '../../lib/points.js';
 
 function RequirementForm({ edit, onSave, onClose, types }) {
@@ -124,7 +124,7 @@ export function Setup() {
   }
   return (
     <>
-      <PageHeader title="Rank & Points Setup" sub="Weights and base points used to compute applicant points." />
+      <p className="muted">Weights and base points used to compute applicant points.</p>
       <form className="form" onSubmit={submit} noValidate>
         <div className="grid grid-2">
           <Card title="Criteria weights">
