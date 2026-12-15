@@ -76,7 +76,7 @@ export function initialState() {
   };
 
   return {
-    version: 10,
+    version: 12,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {
@@ -92,7 +92,9 @@ export function initialState() {
       { id: 'ev-reyes', name: 'J. Reyes', email: 'j.reyes@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'active', failed: 0 },
       { id: 'ev-aquino', name: 'K. Aquino', email: 'k.aquino@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'restricted', failed: 5, restrictedUntil: Date.now() + 60 * 60 * 1000 },
       { id: 'ev-navarro', name: 'S. Navarro', email: 's.navarro@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'active', failed: 0 },
-      { id: 'ev-tan', name: 'B. Tan', email: 'b.tan@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'active', failed: 0 },
+      { id: 'ev-tan', name: 'B. Tan', email: 'b.tan@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'deactivated', failed: 0, deactivatedAt: 'Dec 2, 2026', deactivatedBy: 'System Admin', deactivatedReason: 'Left the institution' },
+      { id: 'ev-garcia', name: 'L. Garcia', email: 'l.garcia@msunaawan.edu.ph', password: 'evaluator123', role: 'evaluator', status: 'deactivated', failed: 0, deactivatedAt: 'Nov 14, 2026', deactivatedBy: 'System Admin', deactivatedReason: 'No longer on the panel' },
+      { id: 'u-ramos', name: 'P. Ramos', email: 'p.ramos@msunaawan.edu.ph', password: 'applicant123', role: 'applicant', status: 'deactivated', failed: 0, deactivatedAt: 'Oct 3, 2026', deactivatedBy: 'System Admin', deactivatedReason: 'Application withdrawn' },
       { id: 'u-santos', name: 'A. Santos', email: 'a.santos@msunaawan.edu.ph', password: 'applicant123', role: 'applicant', status: 'active', failed: 0, applicantId: 'a-santos' },
     ],
     applicants,

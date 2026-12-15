@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useStore } from '../../store.jsx';
 import { Badge, Button, Card, Confirm, Input, Modal, Notice, Select } from '../../components/ui.jsx';
-import { CRITERIA, RANK_NAMES } from '../../lib/points.js';
+import { CRITERIA } from '../../lib/points.js';
+import { RankTables } from './RankTables.jsx';
 
 function RequirementForm({ edit, onSave, onClose, types }) {
   const [f, setF] = useState({ criterion: edit?.criterion || CRITERIA[0].key, label: edit?.t.label || '', points: edit ? String(edit.t.points) : '' });
@@ -91,59 +92,15 @@ function Requirements() {
 }
 
 export function Setup() {
-  const { state, actions } = useStore();
-  const [w, setW] = useState(() => structuredClone(state.setup.weights));
-  const [rank, setRank] = useState('Associate Professor');
-  const [b, setB] = useState(() => ({ ...state.setup.base }));
-  const [errs, setErrs] = useState({});
-  const [confirming, setConfirming] = useState(false);
-  const [saved, setSaved] = useState(false);
-  function submit(e) {
-    e.preventDefault();
-    const er = {};
-    for (const r of RANK_NAMES) {
-      for (const c of CRITERIA) {
-        const v = Number(w[r][c.key]);
-        if (w[r][c.key] === '' || Number.isNaN(v) || v < 0) er[`w-${r}-${c.key}`] = 'Enter a number, 0 or more.';
-      }
-    }
-    for (const r of RANK_NAMES) {
-      const v = Number(b[r]);
-      if (b[r] === '' || Number.isNaN(v) || v < 0) er[`b-${r}`] = 'Enter a number, 0 or more.';
-    }
-    setErrs(er);
-    const bad = RANK_NAMES.find((r) => CRITERIA.some((c) => er[`w-${r}-${c.key}`]));
-    if (bad) setRank(bad);
-    if (Object.keys(er).length) return;
-    setConfirming(true);
-  }
-  function save() {
-    actions.saveSetup({ weights: Object.fromEntries(RANK_NAMES.map((r) => [r, Object.fromEntries(CRITERIA.map((c) => [c.key, Number(w[r][c.key])]))])), base: Object.fromEntries(RANK_NAMES.map((r) => [r, Number(b[r])])) });
-    setConfirming(false);
-    setSaved(true);
-  }
+  const [tab, setTab] = useState('rank');
+  const tabs = [{ value: 'cat', label: 'Credential categories' }, { value: 'rank', label: 'Rank tables' }];
   return (
     <>
-      <p className="muted">Weights and base points used to compute applicant points.</p>
-      <form className="form" onSubmit={submit} noValidate>
-        <div className="grid grid-2">
-          <Card title="Criteria weights">
-            <Select label="Weights for" options={RANK_NAMES} value={rank} onChange={(e) => setRank(e.target.value)} />
-            {CRITERIA.map((c) => <Input key={c.key} label={c.label} inputMode="decimal" value={w[rank][c.key]} error={errs[`w-${rank}-${c.key}`]} onChange={(e) => { setW({ ...w, [rank]: { ...w[rank], [c.key]: e.target.value } }); }} />)}
-          </Card>
-          <Card title="Base points per rank">
-            {RANK_NAMES.map((r) => <Input key={r} label={r} inputMode="decimal" value={b[r]} error={errs[`b-${r}`]} onChange={(e) => { setB({ ...b, [r]: e.target.value }); }} />)}
-          </Card>
-        </div>
-        <Button type="submit">Save setup</Button>
-      </form>
-      {confirming && (
-        <Confirm title="Save the new weights and base points?" confirmLabel="Save changes" onCancel={() => setConfirming(false)} onConfirm={save}>
-          This changes the points computed for every applicant. New points apply to credentials submitted from now on.
-        </Confirm>
-      )}
-      {saved && <Notice title="Setup saved" label="Done" onClose={() => setSaved(false)}>New points apply to credentials submitted from now on. The change is recorded in the Security Log.</Notice>}
-      <Requirements />
+      <p className="muted">Scoring rules, eligibility requirements and rank tables.</p>
+      <div className="tabs-line" role="tablist">
+        {tabs.map((t) => <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} className={tab === t.value ? 'active' : ''} onClick={() => setTab(t.value)}>{t.label}</button>)}
+      </div>
+      {tab === 'cat' ? <Requirements /> : <RankTables />}
     </>
   );
 }

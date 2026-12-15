@@ -38,7 +38,22 @@ export const DEFAULT_SETUP = {
     'Research Professor': 280,
     'University Professor': 420,
   },
+  // Points needed for each rank and level (Figma "Points needed for each rank"). null = the rank has no such level.
+  levels: {
+    Instructor: [30, 40, 50, null, null, null],
+    'Assistant Professor': [60, 70, 80, 90, null, null],
+    'Associate Professor': [100, 110, 120, 130, 140, null],
+    'Full Professor': [155, 170, 185, 200, 215, 230],
+    'Research Professor': [350, null, null, null, null, null],
+    'University Professor': [500, null, null, null, null, null],
+  },
+  // Rank-table versions. A saved change makes the next version.
+  version: 5,
+  inUse: 'AY 2026–2027',
 };
+
+// Ranks whose weights the admin can edit. Instructor and Assistant Professor always use 1.
+export const WEIGHTED_RANKS = ['Associate Professor', 'Full Professor', 'Research Professor', 'University Professor'];
 
 // Starting requirements with their ISRP 2005 raw points (admin can edit them).
 export const CREDENTIAL_TYPES = {

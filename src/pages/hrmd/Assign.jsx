@@ -16,7 +16,7 @@ export function Assign() {
   const needs = open.filter((a) => !a.evaluatorId);
   const has = open.filter((a) => a.evaluatorId);
   const list = tab === 'needs' ? needs : has;
-  const evaluators = state.users.filter((u) => u.role === 'evaluator');
+  const evaluators = state.users.filter((u) => u.role === 'evaluator' && u.status !== 'deactivated');
   const load = (id) => activeApplicants(state).filter((a) => a.evaluatorId === id).length;
   const chosen = evaluators.find((e) => e.id === evId);
   const reassign = tab === 'has';
