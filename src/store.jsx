@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { initialState, RESTRICTED_MSG, WRONG_MSG } from './data/mock.js';
-import { computePoints, sumRaw, round3 } from './lib/points.js';
+import { CRITERIA, computePoints, sumRaw, round3 } from './lib/points.js';
 import { stamp, uid, fmtDate } from './lib/format.js';
 import { isEmail } from './lib/format.js';
 import { submissionItems } from './lib/items.js';
@@ -352,6 +352,7 @@ function makeActions(mutate) {
     setCycle(cycle) {
       mutate((d) => {
         d.cycle = cycle;
+        d.cycleClosed = false;
         log(d, 'HRMD updated the promotion cycle dates.');
       });
     },
@@ -425,6 +426,7 @@ function makeActions(mutate) {
         }
         log(d, `HRMD closed the ${periodLabel(period)} cycle: ${ready.length} application${ready.length === 1 ? '' : 's'} archived${rolled ? `, ${rolled} rolled over to ${periodLabel(next)}` : ''}.`);
         d.lastClosed = { ...period, at, count: ready.length, rolled };
+        d.cycleClosed = true;
         return { count: ready.length, rolled, period, next };
       });
     },
@@ -450,30 +452,40 @@ function makeActions(mutate) {
     updateUser(userId, f) {
       return mutate((d) => {
         const u = d.users.find((x) => x.id === userId);
-        const email = f.email.trim().toLowerCase();
-        if (d.users.some((x) => x.id !== userId && x.email.toLowerCase() === email)) return { ok: false, error: 'Another account already uses this email.' };
         const oldRole = u.role;
+        // Figma A7: an admin can't change the email of an active account, so the email is left as it is.
         u.name = f.name.trim();
-        u.email = f.email.trim();
         if (u.role !== 'applicant' && f.role) u.role = f.role;
-        secLog(d, `The system administrator updated the account of ${u.name}${oldRole !== u.role ? ` (role changed from ${ROLE_WORD[oldRole]} to ${ROLE_WORD[u.role]})` : ''}.`);
+        const text = `The system administrator updated the account of ${u.name}${oldRole !== u.role ? ` (role changed from ${ROLE_WORD[oldRole]} to ${ROLE_WORD[u.role]})` : ''}.`;
+        secLog(d, f.reason ? `${text} Reason: ${f.reason}` : text);
         return { ok: true, name: u.name };
       });
     },
-
-
     setUserStatus(userId, status, reason = '') {
       mutate((d) => {
         const u = d.users.find((x) => x.id === userId);
+        // Figma A1: accounts can't be deactivated while a promotion cycle is in progress.
+        if (status === 'deactivated' && d.cycleClosed !== true) return;
         const was = u.status;
         u.status = status;
+        if (status === 'deactivated') {
+          // Shown on the Deactivated list (Figma A2).
+          u.deactivatedAt = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+          u.deactivatedBy = 'System Admin';
+          u.deactivatedReason = reason;
+        }
         if (status === 'active') {
           u.failed = 0;
           delete u.restrictedUntil;
+          if (was === 'deactivated') {
+            delete u.deactivatedAt;
+            delete u.deactivatedBy;
+            delete u.deactivatedReason;
+          }
         }
         const text = status === 'deactivated' ? `${u.name} was deactivated by the system administrator.`
           : was === 'restricted' ? `The restriction on ${u.name} was lifted by the system administrator.`
-          : `${u.name} was reactivated by the system administrator.`;
+          : `${u.name} was reactivated by the system administrator. A new password setup link was emailed to their campus address.`;
         secLog(d, reason ? `${text} Reason: ${reason}` : text);
       });
     },
@@ -482,6 +494,33 @@ function makeActions(mutate) {
       mutate((d) => {
         d.setup = { ...d.setup, ...setup };
         setupLog(d, 'The system administrator updated the rank and points setup.');
+      });
+    },
+    // Rank tables: kind is 'weights' | 'base' | 'levels'. Every save makes the next setup version.
+    saveRankTable(kind, values, meta) {
+      mutate((d) => {
+        const before = d.setup[kind];
+        const changes = [];
+        const fmtV = (v) => (v === null || v === undefined || (kind === 'weights' && Number(v) === 0) ? '–' : String(v));
+        if (kind === 'weights') {
+          for (const r of Object.keys(values)) for (const k of Object.keys(values[r])) {
+            if (Number(before[r][k]) !== Number(values[r][k])) changes.push(`${r} ${CRITERIA.find((c) => c.key === k).label} ${fmtV(before[r][k])} → ${fmtV(values[r][k])}`);
+          }
+          d.setup.weights = { ...before, ...Object.fromEntries(Object.keys(values).map((r) => [r, { ...before[r], ...values[r] }])) };
+        } else if (kind === 'base') {
+          for (const r of Object.keys(values)) if (Number(before[r]) !== Number(values[r])) changes.push(`${r} ${before[r]} → ${values[r]}`);
+          d.setup.base = { ...before, ...values };
+        } else {
+          for (const r of Object.keys(values)) values[r].forEach((v, i) => {
+            if ((before[r][i] ?? null) !== (v ?? null)) changes.push(`${r} Level ${['I', 'II', 'III', 'IV', 'V', 'VI'][i]} ${fmtV(before[r][i])} → ${fmtV(v)}`);
+          });
+          d.setup.levels = values;
+        }
+        const from = d.setup.version;
+        d.setup.version = from + 1;
+        d.setup.takesEffect = meta.takesEffect;
+        const name = { weights: 'Weights', base: 'Base points', levels: 'Points needed for each rank' }[kind];
+        setupLog(d, `${name} edited. Setup v${from} → v${from + 1}, takes effect from the ${meta.takesEffect}. Reason: ${meta.reason}${meta.reference ? ` Reference: ${meta.reference}.` : ''} Before and after: ${changes.length ? changes.join('; ') : 'no values changed'}.`);
       });
     },
     saveRequirement(criterion, req) {

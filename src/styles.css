@@ -332,3 +332,30 @@ tr.group-row td { background: var(--g100); font-weight: 700; color: var(--blue90
   .topbar-light .acct-btn { border-color: #dfe2ea; }
   .topbar-light .acct-btn:hover, .topbar-light .acct-btn[aria-expanded='true'] { background: var(--g100); }
 }
+/* Figma sync: bullet lists in confirm dialogs, stacked item lines, sidebar section labels and count badge */
+.bullets { margin: 10px 0 14px; padding-left: 20px; display: grid; gap: 4px; }
+.item-main .small { display: block; }
+.banner-info > div { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.banner-info p { margin: 0; }
+.sidebar .menu-section { margin: 14px 12px 4px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.7); }
+.sidebar .menu-count { margin-left: auto; min-width: 22px; padding: 1px 8px; border-radius: 999px; background: var(--yellow); color: var(--blue900); font-size: 12px; font-weight: 700; text-align: center; }
+.sidebar a.active .menu-count { background: var(--blue900); color: var(--yellow); }
+
+/* rank tables (admin setup) */
+.tabs-line { display: flex; gap: 8px; border-bottom: 1px solid var(--g300); overflow-x: auto; }
+.tabs-line button { border: 0; background: none; font: inherit; font-weight: 600; color: var(--g700); padding: 10px 14px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+.tabs-line button.active { color: var(--blue900); border-bottom-color: var(--blue900); }
+.formula { background: #fff; border-radius: 10px; padding: 12px 14px; }
+.table-wrap.plain { border: 0; background: none; }
+.table-wrap.plain th { background: none; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 400; }
+.table-wrap.plain td, .table-wrap.plain th { border-bottom: 0; padding: 6px 12px 6px 0; }
+.table-wrap.plain th.num, .table-wrap.plain td.num { text-align: center; }
+table.edit th { white-space: normal; text-align: center; vertical-align: bottom; }
+table.edit th:first-child { text-align: left; }
+table.edit td { white-space: normal; }
+input.cell { text-align: center; min-width: 64px; max-width: 96px; min-height: 38px; padding: 6px 8px; }
+input.cell[aria-invalid='true'] { border-color: var(--red); }
+input.cell:disabled { background: var(--g100); }
+.edit-layout { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .edit-layout { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); } }
+.linklike { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; color: var(--blue900); text-align: left; }

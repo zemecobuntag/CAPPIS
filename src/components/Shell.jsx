@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import { useSession, useStore } from '../store.jsx';
 import { Button, Confirm } from './ui.jsx';
 import { Icon, MENU_ICONS } from './icons.jsx';
+import { activeApplicants } from '../data/mock.js';
 
 export const HOME = {
   applicant: '/applicant',
@@ -35,15 +36,20 @@ const MENUS = {
     ['/evaluator/summary', 'Summary & Export'],
     ['/evaluator/archive', 'Records Archive'],
   ],
+  // Figma HRMD menu: Dashboard first, then Setup / Applicants / Outcomes / Records groups.
   hrmd: [
     ['/hrmd', 'Dashboard', true],
+    ['#', 'Setup'],
     ['/hrmd/cycle', 'Promotion Cycle'],
+    ['#', 'Applicants'],
     ['/hrmd/applicants', 'Applicants'],
     ['/hrmd/assign', 'Assign Evaluators'],
     ['/hrmd/monitor', 'Monitor Applications'],
+    ['#', 'Outcomes'],
     ['/hrmd/deliberation', 'Deliberation Outcome'],
-    ['/hrmd/bor', 'BOR Resolution'],
+    ['/hrmd/bor', 'BOR Decision'],
     ['/hrmd/summary', 'Evaluation Summary'],
+    ['#', 'Records'],
     ['/hrmd/activity', 'Activity Log'],
     ['/hrmd/archive', 'Records Archive'],
   ],
@@ -70,6 +76,8 @@ function Shell({ user }) {
   const loc = useLocation();
   const nav = useNavigate();
   const { state } = useStore();
+  // Figma HRMD menu: count of applicants waiting for a deliberation outcome.
+  const waiting = user.role === 'hrmd' ? activeApplicants(state).filter((a) => a.progress === 4 && state.evaluations[a.id]?.confirmed).length : 0;
   const unread = user.role === 'applicant' ? (state.notifications[user.applicantId] || []).filter((n) => !n.read).length : 0;
 
   useEffect(() => {
@@ -90,7 +98,7 @@ function Shell({ user }) {
   const initials = user.name.split(/\s+/).map((w) => w[0]).join('').replace(/[^A-Za-z]/g, '').slice(0, 2).toUpperCase();
 
   const menu = MENUS[user.role];
-  const current = menu.find(([to, , end, also = []]) => (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x)));
+  const current = menu.find(([to, , end, also = []]) => to !== '#' && ( (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x))));
   return (
     <div className="app">
       <header className={`topbar${user.role === 'applicant' || user.role === 'admin' ? ' topbar-light' : ''}`}>
@@ -156,14 +164,17 @@ function Shell({ user }) {
         </div>
         <p className="sidebar-role">{ROLE_LABEL[user.role]}</p>
         <ul>
-          {menu.map(([to, label, end, also = []]) => (
+          {menu.map(([to, label, end, also = []], i) => (to === '#' ? (
+            <li key={`s-${label}-${i}`} className="menu-section" aria-hidden="true">{label}</li>
+          ) : (
             <li key={to}>
               <NavLink to={to} end={!!end} className={({ isActive }) => (isActive || also.some((p) => loc.pathname.startsWith(p)) ? 'active' : '')}>
                 <Icon name={MENU_ICONS[to]} />
                 <span>{label}</span>
+                {to === '/hrmd/deliberation' && waiting > 0 && <span className="menu-count" aria-label={`${waiting} waiting`}>{waiting}</span>}
               </NavLink>
             </li>
-          ))}
+          )))}
         </ul>
       </nav>
 
