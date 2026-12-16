@@ -159,15 +159,41 @@ export function Outcome() {
                 </table></div>
               ) : <KV items={[['Total points', fmt(total)]]} />}
             </Card>
-            <Card title={approved ? 'Your new rank' : 'Rank applied for'}>
-              <p className="rank-big">{applicant.appliedRank}</p>
-              <KV items={[
-                ['Previous rank', applicant.rank],
-                ['Points', String(Math.round(total))],
-                ['CAPP deliberation', d.outcome],
-                ...(b ? [['BOR resolution', b.number], ['Resolution date', fmtDate(b.date)]] : []),
-              ]} />
-            </Card>
+            <aside className="stack">
+              <Card title={approved ? 'Your new rank' : 'Rank applied for'}>
+                <p className="rank-big">{applicant.appliedRank}</p>
+                <KV items={[
+                  ['Previous rank', applicant.rank],
+                  ['Points', String(Math.round(total))],
+                  ['CAPP deliberation', d.outcome],
+                  ...(b ? [['BOR resolution', b.number], ['Resolution date', fmtDate(b.date)]] : []),
+                ]} />
+              </Card>
+              {b && (
+                // Figma A22 "Documents": the evaluation forms and the BOR decision as files for the applicant's records.
+                <Card title="Documents">
+                  <p className="small muted">Download for your records</p>
+                  <div className="stack">
+                    <Button variant="secondary" className="btn-wrap" onClick={() => downloadCsv(`CAPP_Form2_${applicant.name.replace(/\W+/g, '')}.csv`, [
+                      ['CAPP Form 2 · Evaluation summary', applicant.name, applicant.appliedRank],
+                      ['', 'Evaluation criteria', 'Total raw', 'Weight', 'Weighted'],
+                      ...(pts ? pts.rows.map((r, i) => [ROMAN[i], r.label, fmt(r.raw), r.weight, fmt(r.weighted)]) : []),
+                      ['', 'TOTAL', '', '', fmt(total)],
+                    ])}>Download CAPP Form 2 · Evaluation summary</Button>
+                    <Button variant="secondary" className="btn-wrap" onClick={() => downloadCsv(`CAPP_Form3_${applicant.name.replace(/\W+/g, '')}.csv`, [
+                      ['CAPP Form 3 · Evaluation details', applicant.name, applicant.appliedRank],
+                      ['Criterion', 'Credential', 'Type', 'Raw points', 'Reused'],
+                      ...journey.credentials.map((c) => [CRITERIA.find((k) => k.key === c.criterion)?.label, c.title, c.type || '', fmt(c.points), c.reused ? 'Yes' : 'No']),
+                    ])}>Download CAPP Form 3 · Evaluation details</Button>
+                    <Button variant="secondary" className="btn-wrap" onClick={() => downloadCsv(`BOR_Resolution_${String(b.number).replace(/\W+/g, '_')}.csv`, [
+                      ['BOR resolution', 'Decision', 'Date', 'Applicant', 'Rank', 'Note'],
+                      [b.number, b.decision, fmtDate(b.date), applicant.name, applicant.appliedRank, b.note || ''],
+                    ])}>Download {b.number}</Button>
+                  </div>
+                  {approved && <p className="small muted">Your approved credentials are now in Credential History, so you can reuse them next cycle.</p>}
+                </Card>
+              )}
+            </aside>
           </div>
           <Card title="How it was decided">
             {history.length === 0 ? <p className="muted">No activity yet.</p> : (
