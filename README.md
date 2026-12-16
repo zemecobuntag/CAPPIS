@@ -25,7 +25,7 @@ Forms are validated, and lists have loading, empty and error states.
 
 | Role      | Email                     | Password     |
 | --------- | ------------------------- | ------------ |
-| Applicant | a.santos@msunaawan.edu.ph | applicant123 |
+| Applicant | applicant@msunaawan.edu.ph | applicant123 |
 | Evaluator | j.reyes@msunaawan.edu.ph  | evaluator123 |
 | HRMD      | hrmd@msunaawan.edu.ph     | hrmd123      |
 | Admin     | admin@msunaawan.edu.ph    | admin123     |
