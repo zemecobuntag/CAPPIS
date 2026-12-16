@@ -68,7 +68,8 @@ export default function App() {
       </Route>
 
       <Route path="/evaluator" element={<RequireRole role="evaluator" />}>
-        <Route index element={<E.Assigned />} />
+        <Route index element={<E.Dashboard />} />
+        <Route path="assigned" element={<E.Assigned />} />
         <Route path="applicant/:id" element={<E.Record />} />
         <Route path="cfp" element={<Navigate to="/evaluator/coa-cfp" replace />} />
         <Route path="cfp/:id" element={<CfpRedirect />} />

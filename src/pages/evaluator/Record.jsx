@@ -15,7 +15,7 @@ export function Record() {
   const text = comment ?? t.state.comments[a.id] ?? '';
   return (
     <>
-      <BackLink to="/evaluator">Assigned Applicants</BackLink>
+      <BackLink to="/evaluator/assigned">Assigned Applicants</BackLink>
       <PageHeader title={a.name} sub={a.college} actions={<Badge tone={statusTone(a)}>{statusOf(a, t.state)}</Badge>} />
       {!t.isMine && <Banner tone="warn" title="View only">You are viewing another evaluator's applicant. Only the assigned evaluator can record findings.</Banner>}
       {t.isMine && t.evaluation?.confirmed && <Banner tone="success" title="Evaluation confirmed">Only HRMD can change the outcome now.</Banner>}

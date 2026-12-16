@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { EVAL, OUTCOME_TONE } from '../../data/outcomes.js';
 import { useNavigate } from 'react-router-dom';
-import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, KV, PageHeader, Textarea } from '../../components/ui.jsx';
+import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, KV, Notice, PageHeader, Textarea } from '../../components/ui.jsx';
 import { computePoints, computedRank, fmt, sumRaw } from '../../lib/points.js';
 import { reviewSummary } from '../../lib/items.js';
 import { useTarget, NotFoundApplicant } from './shared.jsx';
@@ -14,6 +14,7 @@ export function Outcome() {
   const [remarks, setRemarks] = useState(ev?.remarks || '');
   const [err, setErr] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [done, setDone] = useState(false);
   if (!t.applicant || t.applicant.progress < 2) return <NotFoundApplicant />;
   if (t.applicant.progress < 3) return <><BackLink to={`/evaluator/applicant/${t.id}`}>{t.applicant.name}</BackLink><Empty title="Credentials not submitted yet">You can record the outcome after the applicant submits rank credentials.</Empty></>;
   const a = t.applicant;
@@ -66,10 +67,11 @@ export function Outcome() {
         </Card>
       )}
       {confirm && (
-        <Confirm title="Record your evaluation outcome?" confirmLabel="Confirm" onCancel={() => setConfirm(false)} onConfirm={() => { t.actions.confirmEvaluation(t.id, { outcome, remarks: remarks.trim() }, t.user.name); setConfirm(false); nav('/evaluator/summary'); }}>
-          After the evaluation is confirmed, only HRMD can change the outcome, with a logged reason.
+        <Confirm title="Confirm this evaluation?" confirmLabel="Confirm evaluation" onCancel={() => setConfirm(false)} onConfirm={() => { t.actions.confirmEvaluation(t.id, { outcome, remarks: remarks.trim() }, t.user.name); setConfirm(false); setDone(true); }}>
+          {a.name} · {outcome}. After the evaluation is confirmed, only HRMD can change the outcome, with a logged reason.
         </Confirm>
       )}
+      {done && <Notice title="Evaluation confirmed" label="Done" onClose={() => nav('/evaluator/summary')}>{a.name}’s evaluation is now in Summary & Export.</Notice>}
     </>
   );
 }
