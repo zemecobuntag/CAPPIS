@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Badge, Card, Empty, PageHeader, Skeleton, Stat, useLoading } from '../../components/ui.jsx';
 import { EVAL } from '../../data/outcomes.js';
+import { fmt } from '../../lib/points.js';
 import { useEv, stepOf, DelibCard, ApplicantTable } from './shared.jsx';
 
 export function Dashboard() {
@@ -88,6 +89,44 @@ export function Pick({ to, title, filter = () => true }) {
       {loading ? <Skeleton rows={3} /> : mine.length === 0 ? (
         <Empty title="No assigned applicants">HRMD has not assigned applicants to you yet.</Empty>
       ) : <ApplicantTable list={mine} to={(a) => `/evaluator/${to}/${a.id}`} />}
+    </>
+  );
+}
+// Figma "Points & Outcome · Landing": who is ready for an outcome.
+export function OutcomeList() {
+  const { state, mine } = useEv();
+  const [chip, setChip] = useState('all');
+  const loading = useLoading(300);
+  const rows = mine.map((a) => {
+    const s = stepOf(a, state);
+    const ev = state.evaluations[a.id];
+    const key = s.key === 'done' ? 'confirmed' : s.key === 'ready' ? 'ready' : 'not';
+    const label = s.key === 'done' ? 'Confirmed' : ev?.outcome ? 'Outcome recorded' : s.key === 'ready' ? 'Ready to record' : s.key === 'waiting' ? 'Waiting on applicant' : `${s.step} in review`;
+    return { a, key, label, tone: key === 'not' ? 'gray' : key === 'confirmed' ? 'green' : 'blue' };
+  });
+  const count = (k) => (k === 'all' ? rows.length : rows.filter((r) => r.key === k).length);
+  const list = rows.filter((r) => chip === 'all' || r.key === chip);
+  const chips = [['all', 'All'], ['ready', 'Ready to record'], ['not', 'Not ready'], ['confirmed', 'Confirmed']];
+  return (
+    <>
+      <DelibCard done={count('confirmed')} total={mine.length} />
+      <div className="chips" role="group" aria-label="Filter by status">
+        {chips.map(([k, l]) => <button key={k} type="button" className={`chip${chip === k ? ' on' : ''}`} aria-pressed={chip === k} onClick={() => setChip(k)}>{l} {count(k)}</button>)}
+      </div>
+      {loading ? <Skeleton rows={3} /> : list.length === 0 ? <Empty title="No applicants here">Try another filter.</Empty> : (
+        <div className="table-wrap soft"><table>
+          <thead><tr><th>Applicant</th><th>Rank applied for</th><th>Computed points</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>{list.map(({ a, key, label, tone }) => (
+            <tr key={a.id}>
+              <td><strong>{a.name}</strong><br /><span className="small muted">{a.college}</span></td>
+              <td>{a.rank} → {a.appliedRank}</td>
+              <td>{key === 'not' ? '—' : fmt(a.points)}</td>
+              <td><Badge tone={tone}>{label}</Badge></td>
+              <td>{key === 'not' ? <span className="muted">Not ready</span> : <Link className="link-strong" to={`/evaluator/outcome/${a.id}`}>{key === 'confirmed' ? 'View' : label === 'Outcome recorded' ? 'Confirm evaluation' : 'Record outcome'}</Link>}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
     </>
   );
 }

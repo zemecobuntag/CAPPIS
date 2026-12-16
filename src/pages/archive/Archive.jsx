@@ -146,7 +146,20 @@ export function Applicants() {
       ) : list.length === 0 ? (
         <Empty title="No matching applicants">Check the spelling of the name.</Empty>
       ) : (
-        <div className="grid grid-2">{list.map((r) => <RecordCard key={r.id} r={r} base={base} />)}</div>
+        <div className="table-wrap soft wrap"><table>
+          <thead><tr><th>Applicant</th><th>Rank applied for</th><th>Cycle</th><th>Files</th><th className="num">Points</th><th>Outcome</th><th>Remarks</th></tr></thead>
+          <tbody>{list.map((r) => (
+            <tr key={r.id}>
+              <td><strong>{r.name}</strong><br /><span className="small muted">{r.college}</span></td>
+              <td>{r.appliedRank}</td>
+              <td>{r.year} · {r.quarter}</td>
+              <td><span className="row">{['COA', 'CFP', 'Credentials'].map((f) => <Button key={f} size="sm" variant="secondary" to={`${base}/record/${r.id}`}>{f}</Button>)}</span></td>
+              <td className="num">{r.points.toFixed(3)}</td>
+              <td><Badge tone={OUTCOME_TONE[finalOutcome(r)] || 'gray'}>{finalOutcome(r)}</Badge></td>
+              <td className="small">{r.nextStep || (r.bor ? r.bor.number : 'Requirements complete')}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
       )}
     </>
   );
