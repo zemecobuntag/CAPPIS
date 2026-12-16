@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../../store.jsx';
-import { Badge, Banner, Button, Card, Confirm, Empty, Input, PageHeader, Select, Textarea } from '../../components/ui.jsx';
+import { Badge, Banner, Button, Card, Confirm, Empty, Input, PageHeader, Select, Tabs, Textarea } from '../../components/ui.jsx';
 import { fmtDate } from '../../lib/format.js';
 import { activeApplicants, BOR, DELIB, OUTCOME_TONE } from '../../data/mock.js';
+import { Summary } from './Summary.jsx';
 
 export function Deliberation() {
   const { state, actions } = useStore();
@@ -89,6 +91,18 @@ export function Bor() {
         </Card>
       )}
       {recorded.length > 0 && <Card title="Recorded BOR decisions"><div className="list">{recorded.map((a) => <div className="row-between" key={a.id}><strong>{a.name}</strong><span className="row"><Badge tone={OUTCOME_TONE[state.bor[a.id].decision] || 'green'}>{state.bor[a.id].decision || BOR.YES}</Badge><span>{state.bor[a.id].number} · {fmtDate(state.bor[a.id].date)}</span></span></div>)}</div></Card>}
+    </>
+  );
+}
+
+// Figma H5: one Outcomes page with Deliberation, Summary and BOR Decision tabs.
+export function Outcomes() {
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') || 'deliberation';
+  return (
+    <>
+      <Tabs value={tab} onChange={(v) => setParams(v === 'deliberation' ? {} : { tab: v })} tabs={[{ value: 'deliberation', label: 'Deliberation' }, { value: 'summary', label: 'Summary' }, { value: 'bor', label: 'BOR Decision' }]} />
+      {tab === 'summary' ? <Summary /> : tab === 'bor' ? <Bor /> : <Deliberation />}
     </>
   );
 }

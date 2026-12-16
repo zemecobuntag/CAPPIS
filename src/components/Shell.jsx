@@ -37,20 +37,13 @@ const MENUS = {
     ['/evaluator/summary', 'Summary & Export'],
     ['/evaluator/archive', 'Records Archive'],
   ],
-  // Figma HRMD menu: Dashboard first, then Setup / Applicants / Outcomes / Records groups.
+  // Figma HRMD menu: 7 items. Deliberation, Summary and BOR Decision are tabs inside Outcomes.
   hrmd: [
     ['/hrmd', 'Dashboard', true],
-    ['#', 'Setup'],
     ['/hrmd/cycle', 'Promotion Cycle'],
-    ['#', 'Applicants'],
-    ['/hrmd/applicants', 'Applicants'],
+    ['/hrmd/applicants', 'Applicants', false, ['/hrmd/monitor']],
     ['/hrmd/assign', 'Assign Evaluators'],
-    ['/hrmd/monitor', 'Monitor Applications'],
-    ['#', 'Outcomes'],
-    ['/hrmd/deliberation', 'Deliberation Outcome'],
-    ['/hrmd/bor', 'BOR Decision'],
-    ['/hrmd/summary', 'Evaluation Summary'],
-    ['#', 'Records'],
+    ['/hrmd/outcomes', 'Outcomes'],
     ['/hrmd/activity', 'Activity Log'],
     ['/hrmd/archive', 'Records Archive'],
   ],
@@ -171,7 +164,7 @@ function Shell({ user }) {
               <NavLink to={to} end={!!end} className={({ isActive }) => (isActive || also.some((p) => loc.pathname.startsWith(p)) ? 'active' : '')}>
                 <Icon name={MENU_ICONS[to]} />
                 <span>{label}</span>
-                {to === '/hrmd/deliberation' && waiting > 0 && <span className="menu-count" aria-label={`${waiting} waiting`}>{waiting}</span>}
+                {to === '/hrmd/outcomes' && waiting > 0 && <span className="menu-count" aria-label={`${waiting} waiting`}>{waiting}</span>}
               </NavLink>
             </li>
           )))}
