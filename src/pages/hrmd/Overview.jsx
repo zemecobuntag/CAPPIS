@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../store.jsx';
 import { Badge, Banner, Button, Card, Empty, KV, PageHeader, Skeleton, Stat, useLoading } from '../../components/ui.jsx';
@@ -61,14 +62,39 @@ export function Monitor() {
   );
 }
 
+// Who did it, read from the start of the log sentence (HRMD lines, evaluators or applicants).
+function actorOf(state, text) {
+  if (/^(HRMD|Orientation|Activation)/.test(text)) return { who: 'HRMD Office', role: 'HRMD', rest: text.replace(/^HRMD /, '') };
+  const ev = state.users.find((u) => u.name && text.startsWith(`${u.name} `));
+  if (ev) return { who: ev.name, role: ev.role === 'evaluator' ? 'Evaluator' : ev.role === 'admin' ? 'Admin' : 'HRMD', rest: text.slice(ev.name.length + 1) };
+  const ap = state.applicants.find((a) => text.startsWith(`${a.name} `));
+  if (ap) return { who: ap.name, role: 'Applicant', rest: text.slice(ap.name.length + 1) };
+  return { who: 'System', role: '', rest: text };
+}
+
 export function Activity() {
   const { state } = useStore();
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState('All users');
+  const rows = state.activity.map((x) => ({ ...x, ...actorOf(state, x.text) }));
+  const list = rows.filter((x) => (role === 'All users' || x.role === role) && `${x.who} ${x.text}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   return (
     <>
-      <PageHeader title="Activity Log" sub="Latest actions across the system." />
-      {state.activity.length === 0 ? <Empty title="No activity yet">Actions are logged here as they happen.</Empty> : (
-        <div className="list">{state.activity.map((x) => <div className="item" key={x.id}><div className="item-main"><p>{x.text}</p></div><span className="small muted">{x.at}</span></div>)}</div>
+      <PageHeader title="Activity Log" sub="Read-only record of promotion-process actions. Entries cannot be edited or deleted." />
+      <div className="row">
+        <input className="filter-input" style={{ width: 260 }} type="search" aria-label="Search applicant, record or user" placeholder="Search applicant, record or user" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="filter-input" aria-label="Filter by user" value={role} onChange={(e) => setRole(e.target.value)}>{['All users', 'HRMD', 'Evaluator', 'Applicant'].map((r) => <option key={r}>{r}</option>)}</select>
+        <span className="pill">Current cycle ({state.cycle.ay})</span>
+        <Badge tone="blue">Read-only</Badge>
+      </div>
+      {list.length === 0 ? <Empty title="No activity found">Actions are logged here as they happen.</Empty> : (
+        <div className="table-wrap soft wrap"><table>
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Cycle</th></tr></thead>
+          <tbody>{list.map((x) => <tr key={x.id}><td>{x.at}</td><td><strong>{x.who}</strong>{x.role && <><br /><span className="small muted">{x.role}</span></>}</td><td>{cap(x.rest)}</td><td>{state.cycle.ay}</td></tr>)}</tbody>
+        </table></div>
       )}
+      <p className="small muted">Showing {list.length === rows.length ? `all ${rows.length}` : `${list.length} of ${rows.length}`} entries</p>
     </>
   );
 }

@@ -362,6 +362,13 @@ function makeActions(mutate) {
         log(d, 'HRMD updated the promotion cycle dates.');
       });
     },
+    markExported(applicantId) {
+      mutate((d) => {
+        const a = findApplicant(d, applicantId);
+        a.summaryExportedAt = new Date().toISOString().slice(0, 10);
+        log(d, `HRMD exported the evaluation summary of ${a.name}.`);
+      });
+    },
     viewDocument(applicantId, label) {
       mutate((d) => {
         log(d, `HRMD opened ${label} of ${findApplicant(d, applicantId).name}.`);
