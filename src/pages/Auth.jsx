@@ -12,7 +12,6 @@ function AuthLayout({ children }) {
         <span className="logo">C</span>
         <span className="pill">MSU Naawan</span>
         <h2>Campus Academic Promotion Panel Information System</h2>
-        <p>Submit, evaluate and track faculty promotion requirements in one place, from the first COA to the BOR resolution.</p>
       </aside>
       <div className="auth-form">{children}</div>
     </div>

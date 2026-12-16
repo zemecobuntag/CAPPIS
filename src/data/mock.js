@@ -59,7 +59,7 @@ export function initialState() {
     P('r-mendoza', 'R. Mendoza', 'Department of Chemistry', 'Assistant Professor', 'ev-reyes', 4, 112.25),
     P('t-ramos', 'T. Ramos', 'Department of Marine Science', 'Assistant Professor', 'ev-aquino', 3, 74.5, { activated: false }),
     P('d-flores', 'D. Flores', 'Department of Information Technology', 'Assistant Professor', null, 3, 69.2),
-    P('a-santos', 'A. Santos', 'Department of Information Technology', 'Assistant Professor', null, 0, 0, { email: 'applicant@msunaawan.edu.ph' }),
+    P('a-santos', 'A. Santos', 'Department of Information Technology', 'Instructor', null, 0, 0, { email: 'applicant@msunaawan.edu.ph', appliedRank: 'Assistant Professor' }),
     P('p-garcia', 'P. Garcia', 'Department of Biology', 'Assistant Professor', null, 3, 66.8),
     P('n-villanueva', 'N. Villanueva', 'Department of Physics', 'Assistant Professor', 'ev-aquino', 3, 72.1),
     P('e-mercado', 'E. Mercado', 'Department of Environmental Science', 'Assistant Professor', 'ev-navarro', 4, 79.6),
@@ -78,13 +78,13 @@ export function initialState() {
   };
 
   return {
-    version: 14,
+    version: 15,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {
       ay: 'AY 2026–2027',
       orientation: '2026-11-25',
-      deadline: '2026-12-15',
+      deadline: '2026-12-28',
       deliberation: '2027-01-27',
       revisionDeadline: '2027-02-01',
     },

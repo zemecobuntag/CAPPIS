@@ -223,7 +223,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .auth-hero h2 { color: #fff; font-size: 32px; }
   .auth-hero p { opacity: 0.85; max-width: 440px; }
   .auth-hero .logo { width: 56px; height: 56px; font-size: 28px; }
-  .auth-hero .pill { align-self: flex-start; background: var(--yellow); color: var(--blue900); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 13px; }
+  .auth-hero .pill { align-self: flex-start; background: var(--yellow); color: var(--blue900); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 13px; border: 0; }
 }
 .pw-note { font-size: 13px; color: var(--g500); }
 
@@ -386,4 +386,39 @@ tr.row-selected td { background: var(--blue100); }
 .pill { display: inline-block; padding: 4px 12px; border: 1px solid var(--g300); border-radius: 999px; background: #fff; font-size: 13px; color: var(--g700); }
 .cycle-grid { display: grid; gap: 16px; align-items: start; }
 @media (min-width: 1100px) { .cycle-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
-.h-title { margin: 0; font-size: 22px; display: flex; gap: 8px; align-items: center; }
+.h-title { margin: 0; font-size: 22px; display: flex; gap: 8px; align-items: center; }.crumbs { margin: 0; color: var(--g700); }
+.cfp-row { grid-template-columns: 32px minmax(0, 1fr); gap: 12px; }
+.cfp-num { font-weight: 700; color: var(--blue900); font-size: 14px; padding-top: 2px; }
+.cfp-body { display: grid; gap: 12px; min-width: 0; }
+.cfp-row.doc-missing { outline: 2px solid #c62828; }
+.cfp-row.doc-fix { outline: 2px solid #e0b400; background: #fffbea; }
+.cfp-label { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.cfp-label .tag { margin-left: 8px; font-weight: 400; font-size: 12px; color: var(--g700); background: var(--g100); padding: 2px 8px; border-radius: 999px; }
+.cfp-file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 44px; padding: 6px 10px; border: 1.5px dashed var(--g300); border-radius: 10px; background: var(--g100); }
+.cfp-file.missing { border-color: #c62828; background: #fdecec; }
+.cfp-file-name { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.cfp-computed { margin: 0; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; padding: 6px 12px; border-radius: 10px; background: var(--g100); font-size: 14px; }
+.ok-text { color: #1b7f3b; font-weight: 600; }
+.cfp-2, .cfp-3, .cfp-4 { display: grid; gap: 12px; }
+@media (min-width: 720px) { .cfp-2 { grid-template-columns: 1fr 1fr; } .cfp-3 { grid-template-columns: 1fr 1fr 1fr; } .cfp-4 { grid-template-columns: repeat(4, 1fr); } }
+.chip-off { color: var(--g700); background: var(--g100); cursor: default; }
+.cfp-rank { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid #dfe2ea; }
+.cfp-rank.doc-missing { outline: 2px solid #c62828; outline-offset: 6px; border-radius: 4px; }
+.cfp-opt { border: 1px solid #dfe2ea; border-radius: 10px; padding: 10px 14px; display: grid; gap: 10px; }
+.cfp-opt.on { border: 2px solid var(--blue900); }
+.cfp-opt.doc-fix { border-color: #e0b400; background: #fffbea; }
+.seg { display: inline-flex; border: 1.5px solid var(--blue900); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 13px; padding: 6px 10px; min-height: 32px; border: 0; background: #fff; color: var(--blue900); cursor: pointer; }
+.seg button.on { background: var(--blue900); color: #fff; }
+.cfp-pick { border: 1px solid #dfe2ea; border-radius: 10px; padding: 10px; display: grid; gap: 6px; }
+.cfp-pick-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #dfe2ea; border-radius: 8px; cursor: pointer; }
+.cfp-pick-row input { width: auto; min-height: 0; }
+.cfp-pick-row.sel { border-color: var(--blue900); background: var(--blue100); }
+.cfp-pick-row.used { opacity: 0.55; cursor: not-allowed; }
+.cfp-detail { padding: 10px 12px; border-radius: 8px; background: var(--g100); }
+.cfp-detail p { margin: 0 0 6px; }
+.cfp-entry { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px dashed #dfe2ea; }
+.cfp-add { justify-self: start; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 14px; }
+.cfp-note { padding: 10px 12px; border-radius: 8px; background: #fff4cc; }
+.cfp-note p { margin: 4px 0 0; }
+.cfp-actions { align-items: center; }
