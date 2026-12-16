@@ -160,12 +160,16 @@ export function Textarea({ label, error, hint, ...rest }) {
 
 export function Modal({ title, children, actions, onClose }) {
   const ref = useRef(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  // Focus the dialog once when it opens. Callers pass a new onClose every render, so it must not
+  // be a dependency, or every keystroke would move focus out of the field being typed in.
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose?.();
+    const onKey = (e) => e.key === 'Escape' && close.current?.();
     document.addEventListener('keydown', onKey);
     ref.current?.focus();
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   return (
     <div className="modal-root">
       <div className="scrim" onClick={onClose} />
