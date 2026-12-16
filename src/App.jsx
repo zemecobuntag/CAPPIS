@@ -77,7 +77,7 @@ export default function App() {
         <Route path="coa-cfp/:id" element={<E.EvalDocs mode="coa-cfp" />} />
         <Route path="credentials" element={<E.Pick to="credentials" title="Evaluate Credentials" />} />
         <Route path="credentials/:id" element={<E.EvalDocs mode="credentials" />} />
-        <Route path="outcome" element={<E.Pick to="outcome" title="Points & Outcome" filter={(a) => a.progress >= 3} />} />
+        <Route path="outcome" element={<E.OutcomeList />} />
         <Route path="outcome/:id" element={<E.Outcome />} />
         <Route path="summary" element={<E.Summary />} />
         <Route path="archive" element={<AR.Years />} />
