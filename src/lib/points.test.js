@@ -50,3 +50,11 @@ describe('projected rank', () => {
     expect(projectedRank(112.25)).toBe('Associate Professor II · 112 pts');
   });
 });
+
+describe('pickable requirement types', () => {
+  it('keeps a retired requirement until its retirement takes effect', async () => {
+    const { pickableTypes } = await import('./points.js');
+    const list = [{ id: 'a' }, { id: 'b', retired: true, retiredInfo: { from: 'AY 2027–2028 promotion cycle' } }, { id: 'c', retired: true, retiredInfo: { from: 'AY 2026–2027 promotion cycle' } }, { id: 'd', retired: true }];
+    expect(pickableTypes(list, 'AY 2026–2027').map((t) => t.id)).toEqual(['a', 'b']);
+  });
+});

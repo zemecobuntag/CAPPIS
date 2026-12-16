@@ -43,16 +43,23 @@ const DEACT_MSG = 'This account is deactivated. Ask the system administrator to 
 const ROLE_WORD = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
 const newJourney = () => ({ coa: null, cfp: null, credentials: [], credsSubmitted: false, draftSaved: false, revisionFile: null, coaDraft: null, cfpDraft: null, borForm: null });
 // Setup changes go to both logs (SRS: Retire/Edit are recorded in the System/Security Log and the Process Activity Log).
-const setupLog = (d, text) => {
+const setupLog = (d, text, detail) => {
   d.activity.unshift({ id: uid(), at: stamp(), text });
   d.activity = d.activity.slice(0, 100);
-  d.security.unshift({ id: uid(), at: stamp(), text });
+  d.security.unshift({ id: uid(), at: stamp(), text, ...(detail ? { detail } : {}) });
   d.security = d.security.slice(0, 100);
 };
 
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
+// Send the flagged item results of a submitted evaluation to the applicant as corrections.
+const sendFlagged = (d, applicantId, items, from) => {
+  for (const it of items) {
+    addFeedback(d, applicantId, { itemId: it.id, label: it.label, note: it.note, from, kind: it.status });
+    if (d.reviews[applicantId]?.[it.id]) d.reviews[applicantId][it.id].sent = true;
+  }
+};
 const log = (d, text) => {
   d.activity.unshift({ id: uid(), at: stamp(), text });
   d.activity = d.activity.slice(0, 100);
@@ -280,7 +287,8 @@ function makeActions(mutate) {
       mutate((d) => {
         if (!d.reviews[applicantId]) d.reviews[applicantId] = {};
         d.reviews[applicantId][itemId] = review;
-        if (['revision', 'invalid'].includes(review.status)) {
+        // COA results reach the applicant at once; CFP and credential results go out when the evaluation is submitted.
+        if (itemId.startsWith('coa') && ['revision', 'invalid'].includes(review.status)) {
           addFeedback(d, applicantId, { itemId, label, note: review.note, from: evaluatorName, kind: review.status });
           notify(d, applicantId, `${evaluatorName} asked for a correction on ${label}.`);
           const a = findApplicant(d, applicantId);
@@ -288,7 +296,7 @@ function makeActions(mutate) {
         }
       });
     },
-    screenCfp(applicantId, r, evaluatorName) {
+    screenCfp(applicantId, r, evaluatorName, flagged = []) {
       mutate((d) => {
         const a = findApplicant(d, applicantId);
         if (!d.cfpScreening) d.cfpScreening = {};
@@ -303,11 +311,23 @@ function makeActions(mutate) {
           log(d, `${evaluatorName} recorded the CFP outcome of ${a.name} (${EVAL.FAIL}).`);
         } else {
           a.cfpCleared = false;
-          addFeedback(d, applicantId, { itemId: 'cfp-screening', label: 'CFP requirements', note: r.note, from: evaluatorName, kind: 'revision' });
+          if (flagged.length) sendFlagged(d, applicantId, flagged, evaluatorName);
+          else addFeedback(d, applicantId, { itemId: 'cfp-screening', label: 'CFP requirements', note: r.note, from: evaluatorName, kind: 'revision' });
           if (r.updateCoa) addFeedback(d, applicantId, { itemId: 'coa-screening', label: 'COA', note: r.note, from: evaluatorName, kind: 'revision' });
           notify(d, applicantId, `CFP outcome: ${EVAL.REV}. ${evaluatorName} asked for a correction on your CFP requirements${r.updateCoa ? ' and COA' : ''}.`);
           log(d, `${evaluatorName} requested a CFP revision from ${a.name}${r.updateCoa ? ' (COA flagged for update)' : ''}.`);
         }
+      });
+    },
+    // Figma "Submit credentials evaluation": item results are already saved; this emails the applicant once.
+    sendCredentialEvaluation(applicantId, evaluatorName, items, coaNote) {
+      mutate((d) => {
+        const a = findApplicant(d, applicantId);
+        const flagged = items.length;
+        sendFlagged(d, applicantId, items, evaluatorName);
+        if (coaNote) addFeedback(d, applicantId, { itemId: 'coa-screening', label: 'COA', note: coaNote, from: evaluatorName, kind: 'revision' });
+        notify(d, applicantId, flagged ? `${evaluatorName} sent your credentials evaluation: ${flagged} item${flagged > 1 ? 's need' : ' needs'} correction${coaNote ? ', and your COA needs updating' : ''}.` : `${evaluatorName} sent your credentials evaluation: every credential is satisfied.`);
+        log(d, `${evaluatorName} sent the credentials evaluation of ${a.name} (${flagged} item${flagged === 1 ? '' : 's'} to correct).`);
       });
     },
     setComment(applicantId, text) {
@@ -555,26 +575,38 @@ function makeActions(mutate) {
         setupLog(d, `${name} edited. Setup v${from} → v${from + 1}, takes effect from the ${meta.takesEffect}. Reason: ${meta.reason}${meta.reference ? ` Reference: ${meta.reference}.` : ''} Before and after: ${changes.length ? changes.join('; ') : 'no values changed'}.`);
       });
     },
-    saveRequirement(criterion, req) {
+    // meta: { reason, from, ref } from the Figma "Save this change" panel; kept in the Security Log entry.
+    saveRequirement(criterion, req, meta = {}) {
       mutate((d) => {
         if (!d.setup.types[criterion]) d.setup.types[criterion] = [];
         const list = d.setup.types[criterion];
+        const cat = CRITERIA.find((c) => c.key === criterion)?.label;
         if (req.id) {
           const t = list.find((x) => x.id === req.id);
-          setupLog(d, `Requirement "${t.label}" (${t.points} points) was edited to "${req.label}" (${req.points} points).`);
+          setupLog(d, `Requirement "${t.label}" (${t.points} points) was edited to "${req.label}" (${req.points} points).`, { event: 'Point values edited', target: `${cat} › ${req.label}`, before: `${t.label} · ${t.points} points`, after: `${req.label} · ${req.points} points`, ...meta });
           t.label = req.label;
           t.points = req.points;
+          t.docs = req.docs || [];
         } else {
-          list.push({ id: `${criterion}-${uid()}`, label: req.label, points: req.points, retired: false });
-          setupLog(d, `Requirement "${req.label}" (${req.points} points) was added.`);
+          list.push({ id: `${criterion}-${uid()}`, label: req.label, points: req.points, docs: req.docs || [], retired: false });
+          setupLog(d, `Requirement "${req.label}" (${req.points} points) was added.`, { event: 'Requirement added', target: `${cat} › ${req.label}`, after: `${req.label} · ${req.points} points`, ...meta });
         }
       });
     },
-    setRequirementRetired(criterion, id, retired) {
+    setRequirementRetired(criterion, id, retired, meta = {}) {
       mutate((d) => {
         const t = d.setup.types[criterion].find((x) => x.id === id);
         t.retired = retired;
-        setupLog(d, `Requirement "${t.label}" was ${retired ? 'retired' : 'restored'}.`);
+        t.retiredInfo = retired ? { at: new Date().toISOString().slice(0, 10), ...meta } : null;
+        const cat = CRITERIA.find((c) => c.key === criterion)?.label;
+        setupLog(d, `Requirement "${t.label}" was ${retired ? 'retired' : 'restored'}.`, { event: retired ? 'Requirement retired' : 'Requirement restored', target: `${cat} › ${t.label}`, ...meta });
+      });
+    },
+    // Eligibility requirements (Figma 01–11). kind: 'considerations' | 'entry'; list replaces the saved list.
+    saveEligibility(kind, list, text, meta = {}) {
+      mutate((d) => {
+        d.setup[kind] = list;
+        setupLog(d, text, { event: kind === 'entry' ? 'Entry requirement saved' : 'Consideration saved', target: text, ...meta });
       });
     },
   };

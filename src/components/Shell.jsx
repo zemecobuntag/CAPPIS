@@ -95,8 +95,8 @@ function Shell({ user }) {
 
   const menu = MENUS[user.role];
   const current = menu.find(([to, , end, also = []]) => to !== '#' && ( (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x))));
-  // Figma: only the applicant top bar has a title, named after the page (e.g. COA, CFP requirements).
-  const title = user.role === 'applicant' && (Object.entries(APPLICANT_TITLES).find(([p]) => loc.pathname.startsWith(p))?.[1] || current?.[1]);
+  // Figma: the HRMD top bar has no title; applicant pages are named after the page (e.g. COA, CFP requirements).
+  const title = user.role !== 'hrmd' && (Object.entries(APPLICANT_TITLES).find(([p]) => loc.pathname.startsWith(p))?.[1] || current?.[1]);
   return (
     <div className="app">
       <header className={`topbar${user.role !== 'hrmd' ? ' topbar-light' : ''}`}>
