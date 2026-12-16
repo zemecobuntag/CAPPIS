@@ -53,6 +53,13 @@ const setupLog = (d, text) => {
 const Ctx = createContext(null);
 export const useStore = () => useContext(Ctx);
 
+// Send the flagged item results of a submitted evaluation to the applicant as corrections.
+const sendFlagged = (d, applicantId, items, from) => {
+  for (const it of items) {
+    addFeedback(d, applicantId, { itemId: it.id, label: it.label, note: it.note, from, kind: it.status });
+    if (d.reviews[applicantId]?.[it.id]) d.reviews[applicantId][it.id].sent = true;
+  }
+};
 const log = (d, text) => {
   d.activity.unshift({ id: uid(), at: stamp(), text });
   d.activity = d.activity.slice(0, 100);
@@ -280,7 +287,8 @@ function makeActions(mutate) {
       mutate((d) => {
         if (!d.reviews[applicantId]) d.reviews[applicantId] = {};
         d.reviews[applicantId][itemId] = review;
-        if (['revision', 'invalid'].includes(review.status)) {
+        // COA results reach the applicant at once; CFP and credential results go out when the evaluation is submitted.
+        if (itemId.startsWith('coa') && ['revision', 'invalid'].includes(review.status)) {
           addFeedback(d, applicantId, { itemId, label, note: review.note, from: evaluatorName, kind: review.status });
           notify(d, applicantId, `${evaluatorName} asked for a correction on ${label}.`);
           const a = findApplicant(d, applicantId);
@@ -288,7 +296,7 @@ function makeActions(mutate) {
         }
       });
     },
-    screenCfp(applicantId, r, evaluatorName) {
+    screenCfp(applicantId, r, evaluatorName, flagged = []) {
       mutate((d) => {
         const a = findApplicant(d, applicantId);
         if (!d.cfpScreening) d.cfpScreening = {};
@@ -303,11 +311,23 @@ function makeActions(mutate) {
           log(d, `${evaluatorName} recorded the CFP outcome of ${a.name} (${EVAL.FAIL}).`);
         } else {
           a.cfpCleared = false;
-          addFeedback(d, applicantId, { itemId: 'cfp-screening', label: 'CFP requirements', note: r.note, from: evaluatorName, kind: 'revision' });
+          if (flagged.length) sendFlagged(d, applicantId, flagged, evaluatorName);
+          else addFeedback(d, applicantId, { itemId: 'cfp-screening', label: 'CFP requirements', note: r.note, from: evaluatorName, kind: 'revision' });
           if (r.updateCoa) addFeedback(d, applicantId, { itemId: 'coa-screening', label: 'COA', note: r.note, from: evaluatorName, kind: 'revision' });
           notify(d, applicantId, `CFP outcome: ${EVAL.REV}. ${evaluatorName} asked for a correction on your CFP requirements${r.updateCoa ? ' and COA' : ''}.`);
           log(d, `${evaluatorName} requested a CFP revision from ${a.name}${r.updateCoa ? ' (COA flagged for update)' : ''}.`);
         }
+      });
+    },
+    // Figma "Submit credentials evaluation": item results are already saved; this emails the applicant once.
+    sendCredentialEvaluation(applicantId, evaluatorName, items, coaNote) {
+      mutate((d) => {
+        const a = findApplicant(d, applicantId);
+        const flagged = items.length;
+        sendFlagged(d, applicantId, items, evaluatorName);
+        if (coaNote) addFeedback(d, applicantId, { itemId: 'coa-screening', label: 'COA', note: coaNote, from: evaluatorName, kind: 'revision' });
+        notify(d, applicantId, flagged ? `${evaluatorName} sent your credentials evaluation: ${flagged} item${flagged > 1 ? 's need' : ' needs'} correction${coaNote ? ', and your COA needs updating' : ''}.` : `${evaluatorName} sent your credentials evaluation: every credential is satisfied.`);
+        log(d, `${evaluatorName} sent the credentials evaluation of ${a.name} (${flagged} item${flagged === 1 ? '' : 's'} to correct).`);
       });
     },
     setComment(applicantId, text) {

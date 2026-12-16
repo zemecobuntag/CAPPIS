@@ -428,3 +428,23 @@ tr.row-selected td { background: var(--blue100); }
 .cred-item { border: 1px solid #dfe2ea; border-radius: 10px; padding: 10px 14px; display: grid; gap: 4px; }
 .cred-item p { margin: 0; }
 .cred-item.doc-fix { border-color: #e0b400; background: #fffbea; }
+.ev-title { margin: 0; font-size: 26px; }
+.ev-grid { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1100px) { .ev-grid { grid-template-columns: 240px minmax(0, 1fr) 300px; } }
+.ev-list { display: grid; gap: 8px; align-content: start; }
+.ev-item { display: grid; gap: 2px; text-align: left; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid #dfe2ea; border-radius: 10px; background: #fff; cursor: pointer; }
+.ev-item.on { border: 2px solid var(--blue900); background: var(--blue100); }
+.ev-green { color: #1b7f3b; } .ev-yellow { color: #8a6d00; } .ev-red { color: #c62828; } .ev-blue { color: var(--blue900); } .ev-gray { color: var(--g700); }
+.ev-view { min-height: 520px; }
+.ev-canvas { background: #e6e8ef; border-radius: 8px; padding: 14px; overflow: auto; min-height: 440px; }
+.ev-paper { background: #fff; min-height: 400px; padding: 24px; transform-origin: top center; text-align: center; }
+.ev-paper table { width: 100%; text-align: left; margin-top: 12px; border-collapse: collapse; }
+.ev-paper td { border: 1px solid #c9ccd6; padding: 8px 10px; font-size: 14px; }
+.ev-side { align-content: start; }
+.ev-results { display: flex; flex-wrap: wrap; gap: 8px; }
+.ev-res { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--g300); border-radius: 8px; background: #fff; cursor: pointer; }
+.ev-res.on { border-color: var(--blue900); background: var(--blue100); font-weight: 600; }
+.ev-res.ev-verified.on { border-color: #1b7f3b; background: #e3f4e8; color: #1b7f3b; }
+.ev-res.ev-revision.on { border-color: #e0b400; background: #fff4cc; color: #6b5200; }
+.ev-res.ev-invalid.on { border-color: #c62828; background: #fdecec; color: #c62828; }
+.ev-total { border-top: 1px solid #dfe2ea; padding-top: 10px; }
