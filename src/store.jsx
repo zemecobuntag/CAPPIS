@@ -43,10 +43,10 @@ const DEACT_MSG = 'This account is deactivated. Ask the system administrator to 
 const ROLE_WORD = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evaluator', applicant: 'Faculty Applicant' };
 const newJourney = () => ({ coa: null, cfp: null, credentials: [], credsSubmitted: false, draftSaved: false, revisionFile: null, coaDraft: null, cfpDraft: null, borForm: null });
 // Setup changes go to both logs (SRS: Retire/Edit are recorded in the System/Security Log and the Process Activity Log).
-const setupLog = (d, text) => {
+const setupLog = (d, text, detail) => {
   d.activity.unshift({ id: uid(), at: stamp(), text });
   d.activity = d.activity.slice(0, 100);
-  d.security.unshift({ id: uid(), at: stamp(), text });
+  d.security.unshift({ id: uid(), at: stamp(), text, ...(detail ? { detail } : {}) });
   d.security = d.security.slice(0, 100);
 };
 
@@ -575,26 +575,38 @@ function makeActions(mutate) {
         setupLog(d, `${name} edited. Setup v${from} → v${from + 1}, takes effect from the ${meta.takesEffect}. Reason: ${meta.reason}${meta.reference ? ` Reference: ${meta.reference}.` : ''} Before and after: ${changes.length ? changes.join('; ') : 'no values changed'}.`);
       });
     },
-    saveRequirement(criterion, req) {
+    // meta: { reason, from, ref } from the Figma "Save this change" panel; kept in the Security Log entry.
+    saveRequirement(criterion, req, meta = {}) {
       mutate((d) => {
         if (!d.setup.types[criterion]) d.setup.types[criterion] = [];
         const list = d.setup.types[criterion];
+        const cat = CRITERIA.find((c) => c.key === criterion)?.label;
         if (req.id) {
           const t = list.find((x) => x.id === req.id);
-          setupLog(d, `Requirement "${t.label}" (${t.points} points) was edited to "${req.label}" (${req.points} points).`);
+          setupLog(d, `Requirement "${t.label}" (${t.points} points) was edited to "${req.label}" (${req.points} points).`, { event: 'Point values edited', target: `${cat} › ${req.label}`, before: `${t.label} · ${t.points} points`, after: `${req.label} · ${req.points} points`, ...meta });
           t.label = req.label;
           t.points = req.points;
+          t.docs = req.docs || [];
         } else {
-          list.push({ id: `${criterion}-${uid()}`, label: req.label, points: req.points, retired: false });
-          setupLog(d, `Requirement "${req.label}" (${req.points} points) was added.`);
+          list.push({ id: `${criterion}-${uid()}`, label: req.label, points: req.points, docs: req.docs || [], retired: false });
+          setupLog(d, `Requirement "${req.label}" (${req.points} points) was added.`, { event: 'Requirement added', target: `${cat} › ${req.label}`, after: `${req.label} · ${req.points} points`, ...meta });
         }
       });
     },
-    setRequirementRetired(criterion, id, retired) {
+    setRequirementRetired(criterion, id, retired, meta = {}) {
       mutate((d) => {
         const t = d.setup.types[criterion].find((x) => x.id === id);
         t.retired = retired;
-        setupLog(d, `Requirement "${t.label}" was ${retired ? 'retired' : 'restored'}.`);
+        t.retiredInfo = retired ? { at: new Date().toISOString().slice(0, 10), ...meta } : null;
+        const cat = CRITERIA.find((c) => c.key === criterion)?.label;
+        setupLog(d, `Requirement "${t.label}" was ${retired ? 'retired' : 'restored'}.`, { event: retired ? 'Requirement retired' : 'Requirement restored', target: `${cat} › ${t.label}`, ...meta });
+      });
+    },
+    // Eligibility requirements (Figma 01–11). kind: 'considerations' | 'entry'; list replaces the saved list.
+    saveEligibility(kind, list, text, meta = {}) {
+      mutate((d) => {
+        d.setup[kind] = list;
+        setupLog(d, text, { event: kind === 'entry' ? 'Entry requirement saved' : 'Consideration saved', target: text, ...meta });
       });
     },
   };

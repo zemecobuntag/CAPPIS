@@ -448,3 +448,7 @@ tr.row-selected td { background: var(--blue100); }
 .ev-res.ev-revision.on { border-color: #e0b400; background: #fff4cc; color: #6b5200; }
 .ev-res.ev-invalid.on { border-color: #c62828; background: #fdecec; color: #c62828; }
 .ev-total { border-top: 1px solid #dfe2ea; padding-top: 10px; }
+.chip-x { border: 0; background: none; cursor: pointer; font: inherit; padding: 0 2px; }
+.elig-row { grid-template-columns: 32px minmax(0, 2fr) 1fr 1fr auto; align-items: center; }
+.cred-item.retired { background: var(--g100); color: var(--g700); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

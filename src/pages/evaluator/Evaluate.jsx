@@ -164,7 +164,6 @@ export function EvalDocs({ mode }) {
           <Button size="sm" variant="secondary" disabled={t.locked} onClick={() => setReqCoa(true)}>Request updated COA{flags.length ? ` (${flags.length})` : ''}</Button>
         </span>
       </div>
-      <h1 className="ev-title">{isCred ? 'Evaluate Credentials' : current?.group === 'coa' ? 'Evaluate COA' : 'Evaluate CFP'}</h1>
       {!t.isMine && <Banner tone="warn" title="View only">Only the assigned evaluator can record results.</Banner>}
       {t.isMine && t.evaluation?.confirmed && <Banner tone="success" title="Evaluation confirmed">Results are locked.</Banner>}
       {!isCred && cleared && <Banner tone="success" title={`CFP outcome: ${CFP_LABEL[EVAL.PASS]}`}>Rank credentials are open for this applicant.</Banner>}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Modal, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
 import { fmtDate, stamp } from '../../lib/format.js';
-import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, projectedRank, sumRaw } from '../../lib/points.js';
+import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, pickableTypes, projectedRank, sumRaw } from '../../lib/points.js';
 import { useMine, LockedNotice, PAST_EVALUATION, StageBar, STATUS_TONE } from './shared.jsx';
 
 // A13–A17 · Credentials: the seven ISRP criteria on one page (Figma A13). Each credential is uploaded new or reused from a BOR-approved evaluation.
@@ -144,7 +144,7 @@ export function Credentials() {
   const missingBor = reused.length > 0 && !journey.borForm;
   const pts = computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup);
   const taken = journey.credentials.map((x) => x.reuseId).filter(Boolean);
-  const types = (k) => (state.setup.types?.[k] ?? CREDENTIAL_TYPES[k] ?? []).filter((t) => !t.retired);
+  const types = (k) => pickableTypes(state.setup.types?.[k] ?? CREDENTIAL_TYPES[k] ?? [], state.cycle.ay);
   const label = (x) => `${CRITERIA.find((k) => k.key === x.criterion)?.label}: ${x.title}`;
 
   function saveNew(k, v) {
@@ -280,7 +280,7 @@ export function AddCredential() {
   const meta = CRITERIA[i];
   if (!meta) return <Empty title="Criterion not found" action={<Button to="/applicant/credentials">Back to Credentials</Button>} />;
   if (!credsOpen) return <LockedNotice text="Your evaluator must record a Passed CFP outcome first." />;
-  const types = (state.setup.types?.[criterion] ?? CREDENTIAL_TYPES[criterion] ?? []).filter((t) => !t.retired);
+  const types = pickableTypes(state.setup.types?.[criterion] ?? CREDENTIAL_TYPES[criterion] ?? [], state.cycle.ay);
   const fbs = feedback.filter((x) => !x.resolved && x.itemId.startsWith('cred'));
   const isOpen = fbs.length > 0;
   const canEdit = isOpen ? !revClosed : !journey.credsSubmitted && !closed;

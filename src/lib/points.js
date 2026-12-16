@@ -137,3 +137,6 @@ export function projectedRank(total, setup = DEFAULT_SETUP) {
   }
   return best ? `${best} · ${pts} pts` : '—';
 }
+
+// Requirements an applicant can pick now: a retired one stays until the cycle its retirement takes effect.
+export const pickableTypes = (list = [], ay = '') => list.filter((t) => !t.retired || (t.retiredInfo?.from && !t.retiredInfo.from.startsWith(ay)));
