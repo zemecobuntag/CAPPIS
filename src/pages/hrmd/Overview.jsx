@@ -72,12 +72,26 @@ function actorOf(state, text) {
   return { who: 'System', role: '', rest: text };
 }
 
+// Entries logged before cycles were stamped belong to the first demo cycle.
+const SEED_AY = 'AY 2026–2027';
+const dayOf = (at) => { const d = new Date(at); return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
 export function Activity() {
   const { state } = useStore();
   const [q, setQ] = useState('');
   const [role, setRole] = useState('All users');
-  const rows = state.activity.map((x) => ({ ...x, ...actorOf(state, x.text) }));
-  const list = rows.filter((x) => (role === 'All users' || x.role === role) && `${x.who} ${x.text}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const [period, setPeriod] = useState('current');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const cur = state.cycle.ay;
+  const rows = state.activity.map((x) => ({ ...x, ...actorOf(state, x.text), cycle: x.ay || SEED_AY, day: dayOf(x.at) }));
+  const past = [...new Set(rows.map((x) => x.cycle))].filter((a) => a !== cur);
+  const inPeriod = (x) => (period === 'all' ? true
+    : period === 'current' ? x.cycle === cur
+      : period === 'custom' ? (!from || x.day >= from) && (!to || x.day <= to)
+        : x.cycle === period);
+  const list = rows.filter((x) => inPeriod(x) && (role === 'All users' || x.role === role) && `${x.who} ${x.text}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const total = rows.filter(inPeriod).length;
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   return (
     <>
@@ -85,16 +99,28 @@ export function Activity() {
       <div className="row">
         <input className="filter-input" style={{ width: 260 }} type="search" aria-label="Search applicant, record or user" placeholder="Search applicant, record or user" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="filter-input" aria-label="Filter by user" value={role} onChange={(e) => setRole(e.target.value)}>{['All users', 'HRMD', 'Evaluator', 'Applicant'].map((r) => <option key={r}>{r}</option>)}</select>
-        <span className="pill">Current cycle ({state.cycle.ay})</span>
+        <span className="small muted">Period</span>
+        <select className="filter-input" style={{ width: 260 }} aria-label="Period" value={period} onChange={(e) => setPeriod(e.target.value)}>
+          <option value="current">Current cycle ({cur})</option>
+          {past.map((a) => <option key={a} value={a}>{a} (closed)</option>)}
+          <option value="all">All time</option>
+          <option value="custom">Custom range</option>
+        </select>
         <Badge tone="blue">Read-only</Badge>
       </div>
-      {list.length === 0 ? <Empty title="No activity found">Actions are logged here as they happen.</Empty> : (
+      {period === 'custom' && (
+        <div className="row">
+          <label className="row small">From <input className="filter-input" type="date" aria-label="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label className="row small">To <input className="filter-input" type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        </div>
+      )}
+      {list.length === 0 ? <Empty title="No entries">{period === 'custom' ? 'No actions were logged in this date range.' : 'No actions match these filters.'}</Empty> : (
         <div className="table-wrap soft wrap"><table>
           <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Cycle</th></tr></thead>
-          <tbody>{list.map((x) => <tr key={x.id}><td>{x.at}</td><td><strong>{x.who}</strong>{x.role && <><br /><span className="small muted">{x.role}</span></>}</td><td>{cap(x.rest)}</td><td>{state.cycle.ay}</td></tr>)}</tbody>
+          <tbody>{list.map((x) => <tr key={x.id}><td>{x.at}</td><td><strong>{x.who}</strong>{x.role && <><br /><span className="small muted">{x.role}</span></>}</td><td>{cap(x.rest)}</td><td>{x.cycle}</td></tr>)}</tbody>
         </table></div>
       )}
-      <p className="small muted">Showing {list.length === rows.length ? `all ${rows.length}` : `${list.length} of ${rows.length}`} entries</p>
+      <p className="small muted">Showing {list.length === total ? `all ${total}` : `${list.length} of ${total}`} entries</p>
     </>
   );
 }
