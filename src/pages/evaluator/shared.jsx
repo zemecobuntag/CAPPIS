@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { useSession, useStore } from '../../store.jsx';
 import { Badge, Button, Card, Empty } from '../../components/ui.jsx';
-import { activeApplicants } from '../../data/mock.js';
+import { activeApplicants, cfpCleared } from '../../data/mock.js';
 import { reviewSummary, submissionItems } from '../../lib/items.js';
 import { daysLeft, fmtDate } from '../../lib/format.js';
 
@@ -37,20 +37,35 @@ export function DelibCard({ done, total }) {
   );
 }
 
+// Badge for one document group (COA, CFP or credentials) in the applicant tables.
+export function docStatus(a, state, g) {
+  const items = submissionItems(a, state.journeys[a.id]).filter((i) => i.group === g);
+  if ((g === 'cred' && a.progress < 3) || items.length === 0) return ['Not submitted', 'gray'];
+  // Confirmed evaluations, and a COA behind a cleared CFP, were already checked.
+  if (state.evaluations[a.id]?.confirmed || (g === 'coa' && cfpCleared(a))) return g === 'cfp' ? ['Eligible', 'green'] : ['Verified', 'green'];
+  const rv = state.reviews[a.id] || {};
+  const flagged = items.some((i) => ['revision', 'invalid'].includes(rv[i.id]?.status));
+  const open = (state.feedback[a.id] || []).some((f) => !f.resolved && f.itemId.startsWith(g));
+  if (flagged && open) return g === 'coa' ? ['Not Verified', 'red'] : ['For Revision', 'yellow'];
+  if (flagged) return ['Resubmitted', 'blue'];
+  if (g === 'cfp' && cfpCleared(a)) return ['Eligible', 'green'];
+  if (items.every((i) => rv[i.id]?.status === 'verified')) return ['Verified', 'green'];
+  return [g === 'coa' ? 'Not yet checked' : 'To check', 'blue'];
+}
+
 export function ApplicantTable({ list, to = (a) => `/evaluator/applicant/${a.id}` }) {
   const { state } = useStore();
   return (
-    <div className="table-wrap"><table>
-      <thead><tr><th>Applicant</th><th>Rank applied for</th><th>Step</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>{list.map((a) => { const s = stepOf(a, state); return (
+    <div className="table-wrap soft"><table>
+      <thead><tr><th>Applicant</th><th>Rank applied for</th><th>COA</th><th>CFP</th><th>Credentials</th><th>Action</th></tr></thead>
+      <tbody>{list.map((a) => (
         <tr key={a.id}>
           <td><strong>{a.name}</strong><br /><span className="small muted">{a.college}</span></td>
           <td>{a.rank} → {a.appliedRank}</td>
-          <td>{s.step}</td>
-          <td><Badge tone={s.tone}>{s.label}</Badge></td>
-          <td><Link to={to(a)}>Open</Link></td>
+          {['coa', 'cfp', 'cred'].map((g) => { const [l, tone] = docStatus(a, state, g); return <td key={g}><Badge tone={tone}>{l}</Badge></td>; })}
+          <td><Link className="link-strong" to={to(a)}>Open</Link></td>
         </tr>
-      ); })}</tbody>
+      ))}</tbody>
     </table></div>
   );
 }

@@ -359,3 +359,15 @@ input.cell:disabled { background: var(--g100); }
 .edit-layout { display: grid; gap: 16px; align-items: start; }
 @media (min-width: 1000px) { .edit-layout { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); } }
 .linklike { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; color: var(--blue900); text-align: left; }
+/* evaluator screens (Figma) */
+.stat-soft-yellow { background: #fff8db; border-color: #f3e4a3; }
+.stat-soft-yellow .stat-value, .stat-soft-yellow .stat-label { color: #8a6200; }
+.stat-soft-green { background: #eaf6ec; border-color: #cfe8d5; }
+.stat-soft-green .stat-value, .stat-soft-green .stat-label { color: #1d7a3a; }
+.link-plain { text-decoration: none; font-weight: 600; }
+.link-strong { font-weight: 700; }
+.table-wrap.soft th { background: #fff; text-transform: none; letter-spacing: 0; font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--g300); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.chip.on { background: var(--blue900); border-color: var(--blue900); color: #fff; }
+.filter-input { width: 180px; min-height: 38px; padding: 6px 12px; font-size: 13px; }

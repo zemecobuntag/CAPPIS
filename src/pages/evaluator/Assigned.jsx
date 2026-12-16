@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Badge, Card, Empty, PageHeader, Skeleton, Stat, Tabs, useLoading } from '../../components/ui.jsx';
+import { Badge, Card, Empty, PageHeader, Skeleton, Stat, useLoading } from '../../components/ui.jsx';
+import { EVAL } from '../../data/outcomes.js';
 import { useEv, stepOf, DelibCard, ApplicantTable } from './shared.jsx';
 
 export function Dashboard() {
@@ -13,8 +14,8 @@ export function Dashboard() {
       <DelibCard done={n('done')} total={mine.length} />
       <div className="grid grid-4">
         <Stat label="To check" value={n('check')} />
-        <Stat label="Resubmitted, needs re-check" value={n('recheck')} tone="yellow" />
-        <Stat label="Ready to confirm" value={n('ready')} tone="green" />
+        <Stat label="Resubmitted, needs re-check" value={n('recheck')} tone="soft-yellow" />
+        <Stat label="Ready to confirm" value={n('ready')} tone="soft-green" />
         <Stat label="Waiting on applicant" value={n('waiting')} />
       </div>
       <Card title="Needs attention first">
@@ -26,31 +27,50 @@ export function Dashboard() {
                 <td><strong>{a.name}</strong><br /><span className="small muted">{a.college}</span></td>
                 <td>{s.step}</td>
                 <td><Badge tone={s.tone}>{s.label}</Badge></td>
-                <td><Link to={`/evaluator/applicant/${a.id}`}>Open</Link></td>
+                <td><Link className="link-plain" to={`/evaluator/applicant/${a.id}`}>Open</Link></td>
               </tr>
             ))}</tbody>
           </table></div>
         )}
-        <p style={{ textAlign: 'center', margin: '12px 0 0' }}><Link to="/evaluator/assigned">View all {mine.length} applicants →</Link></p>
+        <p style={{ textAlign: 'center', margin: '12px 0 0' }}><Link className="link-plain" to="/evaluator/assigned">View all {mine.length} applicants →</Link></p>
       </Card>
-      <Card><div className="row-between"><span className="muted">Other open applicants · {others.length} · view only</span><Link to="/evaluator/assigned?tab=other">View</Link></div></Card>
+      <Card><div className="row-between"><span className="muted">Other open applicants · {others.length} · view only</span><Link className="link-plain" to="/evaluator/assigned?tab=other">View</Link></div></Card>
     </>
   );
 }
 
+const CHIPS = [['all', 'All'], ['check', 'To check'], ['recheck', 'Resubmitted'], ['ready', 'Ready to confirm'], ['waiting', 'Waiting on applicant']];
+
 export function Assigned() {
   const { state, mine, others } = useEv();
   const [params] = useSearchParams();
-  const [tab, setTab] = useState(params.get('tab') === 'other' ? 'other' : 'mine');
+  const other = params.get('tab') === 'other';
+  const [chip, setChip] = useState('all');
+  const [outcome, setOutcome] = useState('');
+  const [q, setQ] = useState('');
   const loading = useLoading();
-  const list = tab === 'mine' ? mine : others;
+  const rows = (other ? others : mine).map((a) => ({ a, s: stepOf(a, state) }));
+  const count = (k) => (k === 'all' ? rows.length : rows.filter((r) => r.s.key === k).length);
+  const list = rows.filter((r) => (chip === 'all' || r.s.key === chip) && (!outcome || state.evaluations[r.a.id]?.outcome === outcome) && r.a.name.toLowerCase().includes(q.trim().toLowerCase())).map((r) => r.a);
   return (
     <>
       <DelibCard done={mine.filter((a) => state.evaluations[a.id]?.confirmed).length} total={mine.length} />
-      <Tabs value={tab} onChange={setTab} tabs={[{ value: 'mine', label: 'Assigned to me', count: mine.length }, { value: 'other', label: 'Other open', count: others.length }]} />
+      {other && <p className="small muted">Other open applicants · view only. <Link to="/evaluator/assigned">Back to my applicants</Link></p>}
+      <div className="row-between">
+        <div className="chips" role="group" aria-label="Filter by status">
+          {CHIPS.map(([k, l]) => <button key={k} type="button" className={`chip${chip === k ? ' on' : ''}`} aria-pressed={chip === k} onClick={() => setChip(k)}>{l} {count(k)}</button>)}
+        </div>
+        <div className="row">
+          <select className="filter-input" aria-label="Filter by outcome" value={outcome} onChange={(e) => setOutcome(e.target.value)}>
+            <option value="">All outcomes</option>
+            {[EVAL.PASS, EVAL.REV, EVAL.FAIL].map((o) => <option key={o}>{o}</option>)}
+          </select>
+          <input className="filter-input" type="search" aria-label="Search applicant" placeholder="Search applicant" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      </div>
       {loading ? <Skeleton rows={3} /> : list.length === 0 ? (
-        <Empty title={tab === 'mine' ? 'No assigned applicants' : 'No other open applicants'}>
-          {tab === 'mine' ? 'HRMD has not assigned applicants to you yet.' : 'Applicants assigned to other evaluators appear here while their evaluation is open.'}
+        <Empty title={rows.length ? 'No applicants match' : other ? 'No other open applicants' : 'No assigned applicants'}>
+          {rows.length ? 'Try another filter or search.' : other ? 'Applicants assigned to other evaluators appear here while their evaluation is open.' : 'HRMD has not assigned applicants to you yet.'}
         </Empty>
       ) : <ApplicantTable list={list} />}
     </>
