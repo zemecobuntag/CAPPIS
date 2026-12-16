@@ -1,8 +1,9 @@
 import { Badge, Banner, Button, Card, KV } from '../../components/ui.jsx';
+import { rankOf } from '../../data/mock.js';
 import { fmtDate, isPast } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
-const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T17:00:00`) - new Date()) / 86400000));
 const short = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 export function Dashboard() {
@@ -42,7 +43,7 @@ export function Dashboard() {
             ['Submission deadline', fmtDate(c.deadline)],
             ['Deliberation date', fmtDate(c.deliberation)],
             ['Revision deadline', fmtDate(c.revisionDeadline)],
-            ['Current rank', applicant.rank],
+            ['Current rank', rankOf(applicant)],
             ['Rank applied for', applicant.appliedRank],
           ]} />
         </Card>

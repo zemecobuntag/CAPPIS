@@ -108,7 +108,7 @@ function SummaryTab() {
     const ev = state.evaluations[a.id];
     const del = state.deliberation[a.id];
     downloadCsv(`cappis-summary-${a.id}.csv`, [
-      ['Applicant', 'Department', 'Evaluator', 'Total points', 'Computed rank', 'Evaluator outcome', 'Deliberation outcome', 'Reason', 'Corrections'],
+      ['Applicant', 'College', 'Evaluator', 'Total points', 'Computed rank', 'Evaluator outcome', 'Deliberation outcome', 'Reason', 'Corrections'],
       [a.name, a.college, evName(state, a.evaluatorId), fmt(a.points), computedRank(a.points, state.setup), ev.outcome, del.outcome, del.remarks || '', del.corrections || 'None'],
     ]);
     actions.markExported(a.id);

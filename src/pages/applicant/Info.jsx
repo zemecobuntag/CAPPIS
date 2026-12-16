@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { BackLink, Badge, Banner, Button, Card, KV, Notice, PageHeader } from '../../components/ui.jsx';
-import { statusOf } from '../../data/mock.js';
+import { statusOf, rankOf } from '../../data/mock.js';
 import { CRITERIA } from '../../lib/points.js';
 import { fmtDate, isPast } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
-const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T17:00:00`) - new Date()) / 86400000));
 const STEP_TONE = { Done: 'green', Open: 'blue', Upcoming: 'gray' };
 
 // A2 · Promotion cycle info
@@ -50,7 +50,7 @@ export function CycleInfo() {
         </Card>
         <aside className="stack">
           <Card title="Your application">
-            <KV items={[['Cycle', c.ay], ['Current rank', applicant.rank], ['Rank applied for', applicant.appliedRank], ['Application status', statusOf(applicant, state)]]} />
+            <KV items={[['Cycle', c.ay], ['Current rank', rankOf(applicant)], ['Rank applied for', applicant.appliedRank], ['Application status', statusOf(applicant, state)]]} />
           </Card>
           <Card title="Deadline rules">
             <ul className="small">

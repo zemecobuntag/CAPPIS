@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Badge, Banner, Button, Card, KV, PageHeader } from '../../components/ui.jsx';
 import { Icon } from '../../components/icons.jsx';
-import { statusOf } from '../../data/mock.js';
+import { statusOf, rankOf, appliedOf } from '../../data/mock.js';
 import { fmtDate } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
 // Minimum points for level I of each rank (ISRP, Figma A4).
 const MIN_POINTS = { Instructor: 30, 'Assistant Professor': 60, 'Associate Professor': 100, 'Full Professor': 155 };
 const TONES = { Submitted: 'green', Open: 'green', 'For revision': 'yellow', Closed: 'red', Locked: 'gray' };
-const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T17:00:00`) - new Date()) / 86400000));
 
 export function Journey() {
   const { state, applicant, p, cleared, closed, open } = useMine();
@@ -30,7 +30,7 @@ export function Journey() {
   const deadline = `${fmtDate(c.deadline)}, 5:00 PM`;
   return (
     <>
-      <PageHeader title="My Promotion Journey" sub={`${c.ay} · ${applicant.rank} → ${applicant.appliedRank}`} actions={<Badge>{statusOf(applicant, state)}</Badge>} />
+      <PageHeader title="My Promotion Journey" sub={`${c.ay} · ${rankOf(applicant)} → ${appliedOf(applicant)}`} actions={<Badge>{statusOf(applicant, state)}</Badge>} />
       <Banner tone="warn" title={`${submitted} of 3 stages submitted${closed ? '' : ` · ${daysLeft(c.deadline)} days left`}`}>
         Submit all three stages in order before {deadline}. Late submissions are rejected.
         <span className="bar"><span style={{ width: `${(submitted / 3) * 100}%` }} /></span>
@@ -69,8 +69,8 @@ export function Journey() {
           </Card>
           <Card title="Your target">
             <KV items={[
-              ['Current rank', applicant.rank],
-              ['Applying for', applicant.appliedRank],
+              ['Current rank', rankOf(applicant)],
+              ['Applying for', appliedOf(applicant)],
               ['Minimum points', `${MIN_POINTS[applicant.appliedRank] ?? '—'} (${applicant.appliedRank} I)`],
             ]} />
           </Card>

@@ -180,7 +180,7 @@ export function RecordView() {
       <Banner>{user.role === 'hrmd' ? 'This record is archived and read-only. HRMD keeps it for retrieval in later cycles, and every view is logged.' : 'This record is archived. Evaluators can view it but cannot change it, and every view is logged.'}</Banner>
       <div className="grid grid-3">
         <Card title="Applicant">
-          <KV items={[['Name', r.name], ['Department', r.college], ['Rank applied', r.appliedRank], ['Cycle', `${r.year} · ${r.quarter}`], ['Evaluator', r.evaluator]]} />
+          <KV items={[['Name', r.name], ['College', r.college], ['Rank applied', r.appliedRank], ['Cycle', `${r.year} · ${r.quarter}`], ['Evaluator', r.evaluator]]} />
         </Card>
         <Card title="Documents">
           <div className="list">

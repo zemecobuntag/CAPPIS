@@ -17,7 +17,7 @@ export function Summary() {
   const passed = confirmed.filter((a) => state.evaluations[a.id].outcome === EVAL.PASS).length;
   function exportIt() {
     downloadCsv('cappis-evaluation-summary.csv', [
-      ['Applicant', 'Department', 'Rank applied for', 'Total points', 'Computed rank', 'Evaluation', 'Outcome', 'Remarks', 'Comments'],
+      ['Applicant', 'College', 'Rank applied for', 'Total points', 'Computed rank', 'Evaluation', 'Outcome', 'Remarks', 'Comments'],
       ...mine.map((a) => [a.name, a.college, a.appliedRank, fmt(a.points), computedRank(a.points, state.setup), done(a) ? 'Complete' : 'In progress', state.evaluations[a.id]?.outcome || '', state.evaluations[a.id]?.remarks || '', comment(a)]),
     ]);
     setExported(true);

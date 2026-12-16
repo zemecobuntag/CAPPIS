@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { rankOf, appliedOf } from '../../data/mock.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Check, Confirm, Input, KV, Notice, PageHeader, Select, validateFile } from '../../components/ui.jsx';
 import { APPROVED, RANK_OPTIONS, SEMESTERS, TER_MIN, cfpProblems, reusing, serviceLength, terAverage, terSemesters } from '../../lib/cfp.js';
@@ -279,7 +280,7 @@ export function Cfp() {
   return (
     <>
       <p className="crumbs small"><Link to="/applicant/journey">My Promotion Journey</Link> › CFP requirements</p>
-      <PageHeader title="CFP requirements" sub={`Stage 2 of 3 · Considerations for Promotion · ${applicant.rank} applying for ${applicant.appliedRank}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
+      <PageHeader title="CFP requirements" sub={`Stage 2 of 3 · Considerations for Promotion · ${rankOf(applicant)} applying for ${appliedOf(applicant)}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
       <StageBar items={[
         ['COA', isOpen ? 'Accepted' : 'Submitted'],
         ['CFP requirements', lockedOut ? 'Closed' : isOpen ? 'For revision' : journey.cfp ? 'Submitted' : 'In progress'],

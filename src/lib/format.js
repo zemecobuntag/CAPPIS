@@ -14,10 +14,11 @@ export function stamp() {
   );
 }
 // Whole days until the end of the given date (YYYY-MM-DD), never below 0.
-export const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
+export const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T17:00:00`) - new Date()) / 86400000));
 
 // True once the whole of the given date (YYYY-MM-DD) has passed.
-export const isPast = (iso) => !!iso && new Date() > new Date(`${iso}T23:59:59`);
+// Deadlines close at 5:00 PM local time, as every deadline on screen says.
+export const isPast = (iso) => !!iso && new Date() > new Date(`${iso}T17:00:00`);
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
