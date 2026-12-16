@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { initialState, RESTRICTED_MSG, WRONG_MSG } from './data/mock.js';
 import { CRITERIA, computePoints, sumRaw, round3 } from './lib/points.js';
-import { stamp, uid, fmtDate } from './lib/format.js';
+import { stamp, uid, fmtDate, fmtTime } from './lib/format.js';
 import { isEmail } from './lib/format.js';
 import { submissionItems } from './lib/items.js';
 import { nextQuarter, periodLabel, quarterOf } from './data/archive.js';
@@ -44,7 +44,7 @@ const ROLE_WORD = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evalua
 const newJourney = () => ({ coa: null, cfp: null, credentials: [], credsSubmitted: false, draftSaved: false, revisionFile: null, coaDraft: null, cfpDraft: null, borForm: null });
 // Setup changes go to both logs (SRS: Retire/Edit are recorded in the System/Security Log and the Process Activity Log).
 const setupLog = (d, text, detail) => {
-  d.activity.unshift({ id: uid(), at: stamp(), text, ay: d.cycle.ay });
+  d.activity.unshift({ id: uid(), at: stamp(), text, ay: d.cycle.ay, ...(detail ? { detail } : {}) });
   d.activity = d.activity.slice(0, 100);
   d.security.unshift({ id: uid(), at: stamp(), text, ...(detail ? { detail } : {}) });
   d.security = d.security.slice(0, 100);
@@ -390,9 +390,13 @@ function makeActions(mutate) {
     },
     setCycle(cycle) {
       mutate((d) => {
+        const label = { ay: 'Academic year', orientation: 'Orientation', deadline: 'Submission deadline', deadlineTime: 'Submission time', deliberation: 'Deliberation', revisionDeadline: 'Revision deadline', revisionTime: 'Revision time' };
+        const show = (k, v) => (!v ? '—' : /Time$/.test(k) ? fmtTime(v) : k === 'ay' ? v : fmtDate(v));
+        const was = { deadlineTime: '17:00', revisionTime: '17:00', ...d.cycle };
+        const changes = Object.keys(label).filter((k) => was[k] !== cycle[k]).map((k) => `${label[k]}: ${show(k, was[k])} → ${show(k, cycle[k])}`);
         d.cycle = cycle;
         d.cycleClosed = false;
-        log(d, 'HRMD updated the promotion cycle dates.');
+        log(d, `HRMD updated the promotion cycle dates${changes.length ? ` (${changes.join('; ')})` : ''}.`);
       });
     },
     markExported(applicantId) {

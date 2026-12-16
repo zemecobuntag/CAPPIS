@@ -26,13 +26,16 @@ function useFilter(list) {
   return { q, setQ, college, setCollege, colleges, keep };
 }
 
-const Shown = ({ n, total, extra = '' }) => <p className="small muted">Showing {n === total ? `all ${total}` : `${n} of ${total}`} applicant{total === 1 ? '' : 's'}{extra}</p>;
+function Shown({ n, total, extra = '' }) {
+  const { state } = useStore();
+  return <p className="small muted row-between"><span>Showing {n === total ? `all ${total}` : `${n} of ${total}`} applicant{total === 1 ? '' : 's'}{extra}</span>{state.cycleClosed === true && <span>Read-only</span>}</p>;
+}
 
 export function Deliberation() {
   const { state, actions } = useStore();
   const ready = activeApplicants(state).filter((a) => a.progress === 4 && state.evaluations[a.id]?.confirmed && !state.deliberation[a.id]);
   const recorded = activeApplicants(state).filter((a) => state.deliberation[a.id]);
-  const [chip, setChip] = useState('ready');
+  const [chip, setChip] = useState(state.cycleClosed === true ? 'recorded' : 'ready');
   const fl = useFilter([...ready, ...recorded]);
   const [target, setTarget] = useState(null);
   const [f, setF] = useState({ outcome: DELIB.REC, remarks: '', corrections: '' });
@@ -68,7 +71,7 @@ export function Deliberation() {
               <td>{a.appliedRank}</td>
               <td>{evName(state, a.evaluatorId)}</td>
               <td><Badge tone={OUTCOME_TONE[state.evaluations[a.id]?.outcome] || 'gray'}>{state.evaluations[a.id]?.outcome}</Badge></td>
-              <td>{chip === 'ready' ? <Button size="sm" onClick={() => open(a)}>Record outcome</Button> : <><Badge tone={OUTCOME_TONE[state.deliberation[a.id].outcome] || 'gray'}>{state.deliberation[a.id].outcome}</Badge>{state.deliberation[a.id].corrections && <><br /><span className="small muted">Corrections due {fmtDate(state.deliberation[a.id].revisionDeadline)}</span></>}</>}</td>
+              <td>{chip === 'ready' ? <Button size="sm" disabled={state.cycleClosed === true} onClick={() => open(a)}>Record outcome</Button> : <><Badge tone={OUTCOME_TONE[state.deliberation[a.id].outcome] || 'gray'}>{state.deliberation[a.id].outcome}</Badge>{state.deliberation[a.id].corrections && <><br /><span className="small muted">Corrections due {fmtDate(state.deliberation[a.id].revisionDeadline)}</span></>}</>}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -143,7 +146,7 @@ export function Bor() {
   const { state, actions } = useStore();
   const ready = activeApplicants(state).filter((a) => a.progress === 5 && state.deliberation[a.id]?.outcome === DELIB.REC && !state.bor[a.id]);
   const recorded = activeApplicants(state).filter((a) => state.bor[a.id]);
-  const [chip, setChip] = useState('ready');
+  const [chip, setChip] = useState(state.cycleClosed === true ? 'recorded' : 'ready');
   const fl = useFilter([...ready, ...recorded]);
   const [target, setTarget] = useState(null);
   const [f, setF] = useState({ decision: BOR.YES, number: '', date: '', note: '' });
@@ -175,7 +178,7 @@ export function Bor() {
               <td>{a.college}</td>
               <td><Badge tone="green">{state.deliberation[a.id].outcome}</Badge></td>
               <td>{a.summaryExportedAt ? <Badge tone="green">Exported {fmtDate(a.summaryExportedAt)}</Badge> : <Badge tone="blue">Not exported yet</Badge>}</td>
-              <td>{chip === 'ready' ? <Button size="sm" onClick={() => { setTarget(a); setF({ decision: BOR.YES, number: '', date: '', note: '' }); setErrs({}); }}>Record decision</Button> : <><Badge tone={OUTCOME_TONE[state.bor[a.id].decision] || 'green'}>{state.bor[a.id].decision}</Badge><br /><span className="small muted">{state.bor[a.id].number} · {fmtDate(state.bor[a.id].date)}</span></>}</td>
+              <td>{chip === 'ready' ? <Button size="sm" disabled={state.cycleClosed === true} onClick={() => { setTarget(a); setF({ decision: BOR.YES, number: '', date: '', note: '' }); setErrs({}); }}>Record decision</Button> : <><Badge tone={OUTCOME_TONE[state.bor[a.id].decision] || 'green'}>{state.bor[a.id].decision}</Badge><br /><span className="small muted">{state.bor[a.id].number} · {fmtDate(state.bor[a.id].date)}</span></>}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -217,12 +220,15 @@ export function Outcomes() {
   };
   return (
     <>
-      <PageHeader title="Outcomes" sub={SUB[tab] || SUB.deliberation} />
+      <PageHeader title="Outcomes" sub={SUB[tab] || SUB.deliberation} actions={<>
+        <span className="small muted">Cycle</span>
+        <select className="filter-input" style={{ minWidth: 210 }} aria-label="Cycle" value="current" onChange={() => {}}><option value="current">{state.cycle.ay} · {state.cycleClosed ? 'Closed' : 'Active'}</option></select>
+      </>} />
       <div className="row">
         <span className="pill">Deliberation date: {fmtDate(state.cycle.deliberation)}</span>
         <span className="pill">Revision deadline: {fmtDate(state.cycle.revisionDeadline)}</span>
       </div>
-      {state.cycleClosed && <Banner tone="warn" title="This cycle is closed">Records are read-only.</Banner>}
+      {state.cycleClosed && <Banner>Viewing <strong>{state.cycle.ay}</strong> · Closed · read-only. Recording outcomes and decisions is turned off.</Banner>}
       <Tabs value={tab} onChange={(v) => setParams(v === 'deliberation' ? {} : { tab: v })} tabs={[{ value: 'deliberation', label: 'Deliberation', count: counts.deliberation }, { value: 'summary', label: 'Summary', count: counts.summary }, { value: 'bor', label: 'BOR Decision', count: counts.bor }]} />
       {tab === 'summary' ? <SummaryTab /> : tab === 'bor' ? <Bor /> : <Deliberation />}
     </>

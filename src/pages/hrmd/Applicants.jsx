@@ -1,20 +1,30 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useStore } from '../../store.jsx';
-import { fmtDate, isEmail } from '../../lib/format.js';
-import { Badge, Button, Card, Confirm, Empty, Input, KV, Modal, Notice, PageHeader, Select } from '../../components/ui.jsx';
+import { fmtDate, isEmail, isPast } from '../../lib/format.js';
+import { Badge, Banner, Button, Card, Confirm, Empty, Input, KV, Modal, Notice, PageHeader, Select } from '../../components/ui.jsx';
 import { RANK_NAMES, fmt } from '../../lib/points.js';
-import { activeApplicants, statusOf } from '../../data/mock.js';
+import { activeApplicants, appliedOf, rankOf, statusOf } from '../../data/mock.js';
 import { submissionItems } from '../../lib/items.js';
 import { evName } from './shared.jsx';
 
 const short = (iso) => fmtDate(iso).replace(/, \d{4}$/, '');
 const STATUSES = ['All statuses', 'Active', 'Not registered', 'Orientation not sent'];
 
+// Activation links stop working at the submission deadline (Figma H3.6).
+const deadlinePassed = (cycle) => isPast(cycle.deadline, cycle.deadlineTime);
+
 function accountLine(a, cycle) {
   if (a.activated) return 'Existing account';
-  if (!a.orientationSent) return 'Orientation not sent yet';
-  return `Orientation sent ${short(a.orientationAt || cycle.orientation)} · link expires ${fmtDate(cycle.deadline)}`;
+  const passed = deadlinePassed(cycle);
+  if (!a.orientationSent) return passed ? 'Orientation not sent · deadline passed' : 'Orientation not sent yet';
+  return `Orientation sent ${short(a.orientationAt || cycle.orientation)} · link ${passed ? 'expired' : 'expires'} ${fmtDate(cycle.deadline)}`;
+}
+
+function accountBadge(a, cycle) {
+  if (a.activated) return <Badge tone="green">Active</Badge>;
+  if (a.orientationSent && deadlinePassed(cycle)) return <Badge tone="red">Link expired</Badge>;
+  return <Badge tone="yellow">Not registered</Badge>;
 }
 
 // Figma H3.2 · Record applicant pop-up.
@@ -62,7 +72,10 @@ function RecordApplicant({ onClose, onDone }) {
 
 export function Applicants() {
   const { state, actions } = useStore();
-  const all = activeApplicants(state);
+  // A closed cycle is shown read-only with everyone it had, archived records included (Figma H3.7).
+  const closed = state.cycleClosed === true;
+  const passed = deadlinePassed(state.cycle);
+  const all = closed ? state.applicants : activeApplicants(state);
   const colleges = ['All colleges', ...new Set(all.map((a) => a.college))];
   const [q, setQ] = useState('');
   const [college, setCollege] = useState('All colleges');
@@ -81,19 +94,21 @@ export function Applicants() {
     <>
       <PageHeader title="Applicants" sub={`${state.cycle.ay} · ${all.length} recorded applicants`} actions={<>
         <span className="small muted">Cycle</span>
-        <select className="filter-input" aria-label="Cycle" value="current" onChange={() => {}}><option value="current">{state.cycle.ay} · Active</option></select>
-        <Button onClick={() => setSheet('record')}>Record applicant</Button>
+        <select className="filter-input" style={{ minWidth: 210 }} aria-label="Cycle" value="current" onChange={() => {}}><option value="current">{state.cycle.ay} · {closed ? 'Closed' : 'Active'}</option></select>
+        {!closed && <Button onClick={() => setSheet('record')}>Record applicant</Button>}
       </>} />
       <div className="row">
         <input className="filter-input" style={{ width: 260 }} type="search" aria-label="Search applicants" placeholder="Search name, email or employee ID" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="filter-input" aria-label="Filter by college" value={college} onChange={(e) => setCollege(e.target.value)}>{colleges.map((c) => <option key={c}>{c}</option>)}</select>
         <select className="filter-input" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
-      {sel.length > 0 && (
+      {closed ? <Banner>Viewing <strong>{state.cycle.ay}</strong> · Closed · read-only. Recording applicants, sending orientation, and resending links are turned off.</Banner>
+        : passed && <Banner>The submission deadline ({fmtDate(state.cycle.deadline)}) has passed. Activation links have expired and sending orientation is turned off.</Banner>}
+      {!closed && sel.length > 0 && (
         <div className="select-bar">
           <span><strong>{sel.length} selected</strong> · {toSend.length ? 'orientation not sent yet' : 'orientation already sent'}</span>
           <span className="row">
-            <Button className="btn-yellow" disabled={!toSend.length} onClick={() => setSheet('send')}>Send orientation to {toSend.length}</Button>
+            <Button className="btn-yellow" disabled={!toSend.length || passed} onClick={() => setSheet('send')}>Send orientation to {toSend.length}</Button>
             <Button variant="secondary" onClick={() => setSel([])}>Clear selection</Button>
           </span>
         </div>
@@ -101,21 +116,21 @@ export function Applicants() {
       {list.length === 0 ? <Empty title="No matching recorded applicant">Try another search or filter.</Empty> : (
         <div className="table-wrap soft wrap"><table>
           <thead><tr>
-            <th><input type="checkbox" aria-label="Select all" checked={allOn} onChange={() => setSel(allOn ? [] : list.map((a) => a.id))} /></th>
+            {!closed && <th><input type="checkbox" aria-label="Select all" checked={allOn} onChange={() => setSel(allOn ? [] : list.map((a) => a.id))} /></th>}
             <th>Applicant</th><th>Employee ID</th><th>College</th><th>Current rank</th><th>Rank applied for</th><th>Account</th><th>Action</th>
           </tr></thead>
           <tbody>{list.map((a) => (
             <tr key={a.id} className={sel.includes(a.id) ? 'row-selected' : ''}>
-              <td><input type="checkbox" aria-label={`Select ${a.name}`} checked={sel.includes(a.id)} onChange={() => toggle(a.id)} /></td>
+              {!closed && <td><input type="checkbox" aria-label={`Select ${a.name}`} checked={sel.includes(a.id)} onChange={() => toggle(a.id)} /></td>}
               <td><strong>{a.name}</strong><br /><span className="small muted">{a.email}</span></td>
               <td>{a.employeeId || '—'}</td>
               <td>{a.college}</td>
-              <td>{a.rank}</td>
-              <td>{a.appliedRank}</td>
-              <td><Badge tone={a.activated ? 'green' : 'yellow'}>{a.activated ? 'Active' : 'Not registered'}</Badge><br /><span className="small muted">{accountLine(a, state.cycle)}</span></td>
+              <td>{rankOf(a)}</td>
+              <td>{appliedOf(a)}</td>
+              <td>{accountBadge(a, state.cycle)}<br /><span className="small muted">{accountLine(a, state.cycle)}</span></td>
               <td><span className="stack-sm">
                 <Button size="sm" to={`/hrmd/applicants/${a.id}`}>View</Button>
-                {!a.activated && a.orientationSent && <Button size="sm" variant="secondary" onClick={() => { actions.resendLink(a.id); setNotice({ title: 'Activation link resent', text: `${a.name} was sent a new activation link.` }); }}>Resend link</Button>}
+                {!closed && !a.activated && a.orientationSent && <Button size="sm" variant="secondary" disabled={passed} onClick={() => { actions.resendLink(a.id); setNotice({ title: 'Activation link resent', text: `${a.name} was sent a new activation link.` }); }}>Resend link</Button>}
               </span></td>
             </tr>
           ))}</tbody>

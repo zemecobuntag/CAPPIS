@@ -14,8 +14,8 @@ export function useMine() {
   return {
     state, actions, applicant, journey, feedback, open, p, cleared,
     credsOpen: p >= 2 && cleared,
-    closed: isPast(state.cycle.deadline),
-    revClosed: isPast(state.cycle.revisionDeadline),
+    closed: isPast(state.cycle.deadline, state.cycle.deadlineTime),
+    revClosed: isPast(state.cycle.revisionDeadline, state.cycle.revisionTime),
   };
 }
 

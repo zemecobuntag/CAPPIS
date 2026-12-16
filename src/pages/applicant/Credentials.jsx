@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { rankOf, appliedOf } from '../../data/mock.js';
 import { Link, useParams } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Modal, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
-import { fmtDate, stamp } from '../../lib/format.js';
+import { fmtDate, stamp, fmtDeadline } from '../../lib/format.js';
 import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, pickableTypes, projectedRank, sumRaw } from '../../lib/points.js';
 import { useMine, LockedNotice, PAST_EVALUATION, StageBar, STATUS_TONE } from './shared.jsx';
 
@@ -144,7 +144,7 @@ export function Credentials() {
   const lockedOut = isOpen ? revClosed : !journey.credsSubmitted && closed;
   const canEdit = isOpen ? !revClosed : !journey.credsSubmitted && !closed;
   const status = lockedOut ? 'Not submitted' : isOpen ? 'For Revision' : journey.credsSubmitted ? 'Submitted' : 'Draft';
-  const deadline = `${fmtDate(isOpen ? c.revisionDeadline : c.deadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(isOpen ? c.revisionDeadline : c.deadline, isOpen ? c.revisionTime : c.deadlineTime);
   const reused = journey.credentials.filter((x) => x.reused);
   const missingBor = reused.length > 0 && !journey.borForm;
   const pts = computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup);
@@ -292,7 +292,7 @@ export function AddCredential() {
   const isOpen = fbs.length > 0;
   const canEdit = isOpen ? !revClosed : !journey.credsSubmitted && !closed;
   const status = isOpen ? 'For Revision' : journey.credsSubmitted ? 'Submitted' : 'Draft';
-  const deadline = `${fmtDate(isOpen ? state.cycle.revisionDeadline : state.cycle.deadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(isOpen ? state.cycle.revisionDeadline : state.cycle.deadline, isOpen ? state.cycle.revisionTime : state.cycle.deadlineTime);
   const pts = computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup);
   const row = pts.rows[i];
   const items = journey.credentials.filter((x) => x.criterion === criterion);

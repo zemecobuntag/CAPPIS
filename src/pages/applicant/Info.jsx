@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { BackLink, Badge, Banner, Button, Card, KV, Notice, PageHeader } from '../../components/ui.jsx';
 import { statusOf, rankOf } from '../../data/mock.js';
 import { CRITERIA } from '../../lib/points.js';
-import { fmtDate, isPast } from '../../lib/format.js';
+import { fmtDate, isPast, fmtDeadline } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
 const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T17:00:00`) - new Date()) / 86400000));
@@ -12,13 +12,13 @@ const STEP_TONE = { Done: 'green', Open: 'blue', Upcoming: 'gray' };
 export function CycleInfo() {
   const { state, applicant, closed } = useMine();
   const c = state.cycle;
-  const deadline = `${fmtDate(c.deadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(c.deadline, c.deadlineTime);
   const rows = [
     [fmtDate(c.orientation), 'Orientation', "HRMD walks applicants through the ISRP and this cycle's requirements.", isPast(c.orientation)],
     [`Until ${deadline}`, 'Credential submission', 'Submit in order: COA, then CFP requirements, then credentials.', isPast(c.deadline)],
     [`After ${fmtDate(c.deadline)}`, 'Evaluation', 'CAPP evaluators review your documents and may request corrections.', isPast(c.deliberation)],
     [fmtDate(c.deliberation), 'Deliberation', 'The committee deliberates on all evaluated applications.', isPast(c.deliberation)],
-    [`${fmtDate(c.revisionDeadline)}, 5:00 PM`, 'Revision deadline', 'Last day to resubmit requested corrections and final revisions.', isPast(c.revisionDeadline)],
+    [fmtDeadline(c.revisionDeadline, c.revisionTime), 'Revision deadline', 'Last day to resubmit requested corrections and final revisions.', isPast(c.revisionDeadline)],
     ['After the BOR meeting', 'BOR decision recorded', "The Board of Regents decision is recorded on your application.", false],
   ];
   const firstOpen = rows.findIndex((r) => !r[3]);
@@ -56,7 +56,7 @@ export function CycleInfo() {
             <ul className="small">
               <li>Each stage can be submitted only until {deadline}.</li>
               <li>A saved draft is not a submission.</li>
-              <li>When an evaluator requests a revision, you can resubmit until {fmtDate(c.revisionDeadline)}, 5:00 PM.</li>
+              <li>When an evaluator requests a revision, you can resubmit until {fmtDeadline(c.revisionDeadline, c.revisionTime)}.</li>
             </ul>
             <Button to="/applicant/coa">Go to COA</Button>
           </Card>

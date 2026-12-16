@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { useStore } from '../../store.jsx';
 import { Link } from 'react-router-dom';
 import { Badge, Banner, Button, Card, Check, Input, KV, Modal, Notice, PageHeader } from '../../components/ui.jsx';
-import { fmtDate } from '../../lib/format.js';
+import { fmtDate, fmtDeadline, isPast } from '../../lib/format.js';
 import { activeApplicants, DELIB } from '../../data/mock.js';
 import { nextQuarter, periodLabel, quarterOf } from '../../data/archive.js';
 
 export function Cycle() {
   const { state, actions } = useStore();
-  const [f, setF] = useState(state.cycle);
+  // Older saved cycles have no times yet; deadlines then close at 5:00 PM.
+  const base = { deadlineTime: '17:00', revisionTime: '17:00', ...state.cycle };
+  const [f, setF] = useState(base);
   const [errs, setErrs] = useState({});
   const [saved, setSaved] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -20,7 +22,11 @@ export function Cycle() {
   const ready = active.filter((a) => state.deliberation[a.id] && (state.deliberation[a.id].outcome !== DELIB.REC || state.bor[a.id]));
   const deferred = ready.filter((a) => state.deliberation[a.id].outcome === DELIB.CORR).length;
   const waitingBor = active.filter((a) => state.deliberation[a.id]?.outcome === DELIB.REC && !state.bor[a.id]).length;
-  const changed = JSON.stringify(f) !== JSON.stringify(state.cycle);
+  const unsaved = Object.keys(f).filter((k) => f[k] !== base[k]).length;
+  const changed = unsaved > 0;
+  const orientationLocked = isPast(state.cycle.orientation);
+  const lastChange = state.activity.find((x) => /promotion cycle/i.test(x.text));
+  const orderOk = f.orientation && f.deadline && f.deliberation && f.revisionDeadline && f.orientation < f.deadline && f.deadline < f.deliberation && f.deliberation < f.revisionDeadline;
   const sent = active.filter((a) => a.orientationSent).length;
   const history = state.activity.filter((x) => /cycle/i.test(x.text)).slice(0, 4);
   const past = [...new Map(state.archive.map((r) => [`${r.year} ${r.quarter}`, r])).values()].reverse().slice(0, 4);
@@ -29,7 +35,7 @@ export function Cycle() {
     e.preventDefault();
     const er = {};
     if (!f.ay.trim()) er.ay = 'Enter the academic year.';
-    for (const [k, l] of [['orientation', 'orientation date'], ['deadline', 'submission deadline'], ['deliberation', 'deliberation date'], ['revisionDeadline', 'revision deadline']]) if (!f[k]) er[k] = `Choose the ${l}.`;
+    for (const [k, l] of [['orientation', 'orientation date'], ['deadline', 'submission deadline'], ['deliberation', 'deliberation date'], ['revisionDeadline', 'revision deadline'], ['deadlineTime', 'submission deadline time'], ['revisionTime', 'revision deadline time']]) if (!f[k]) er[k] = `Choose the ${l}.`;
     if (!er.orientation && !er.deadline && f.deadline <= f.orientation) er.deadline = 'The deadline must be after the orientation.';
     if (!er.deadline && !er.deliberation && f.deliberation <= f.deadline) er.deliberation = 'The deliberation must be after the submission deadline.';
     if (!er.deliberation && !er.revisionDeadline && f.revisionDeadline <= f.deliberation) er.revisionDeadline = 'The revision deadline must be after the deliberation.';
@@ -49,22 +55,29 @@ export function Cycle() {
               <h2 className="h-title">{state.cycle.ay} <Badge tone={state.cycleClosed ? 'gray' : 'green'}>{state.cycleClosed ? 'Closed' : 'Active'}</Badge></h2>
               <Button variant="secondary" disabled={!ready.length} onClick={() => { setSure(false); setClosing(true); }}>Close cycle{ready.length ? ` (${ready.length})` : ''}</Button>
             </div>
-            <p className="small muted">{ready.length ? 'Close cycle is available because deliberated applications are ready to archive.' : 'Close cycle becomes available after the deliberation, and after the BOR decision for those recommended for promotion.'} Closing archives them under <strong>{periodLabel(period)}</strong>; For Correction applicants roll over to <strong>{periodLabel(next)}</strong>.</p>
+            <p className="small muted">{ready.length ? 'Close cycle is available because deliberated applications are ready to archive.' : 'Close cycle becomes available after the deliberation, and after the BOR decision for those recommended for promotion.'} Closing archives them under <strong>{periodLabel(period)}</strong>; For Correction applicants roll over to <strong>{periodLabel(next)}</strong>.{lastChange && <> Last changed by HRMD Office on {lastChange.at}.</>}</p>
             {waitingBor > 0 && <Banner tone="warn">{waitingBor} applicant{waitingBor > 1 ? 's' : ''} recommended for promotion {waitingBor > 1 ? 'are' : 'is'} still waiting for the BOR decision and stay{waitingBor > 1 ? '' : 's'} in this cycle until it is recorded.</Banner>}
           </Card>
-          <Card title="Edit cycle dates" action={<Badge tone={changed ? 'yellow' : 'gray'}>{changed ? 'Unsaved changes' : 'Nothing changed yet'}</Badge>}>
+          <Card title="Edit cycle dates" action={<Badge tone={changed ? 'yellow' : 'gray'}>{changed ? `${unsaved} unsaved change${unsaved > 1 ? 's' : ''}` : 'Nothing changed yet'}</Badge>}>
             <Banner>Deadlines are enforced. New submissions close after the submission deadline, and resubmissions and corrections close after the revision deadline. Move a date here to reopen them.</Banner>
             <form className="form" onSubmit={submit} noValidate>
               <div className="form-grid">
                 <Input label="Academic year" value={f.ay} error={errs.ay} hint="Set when the cycle was created." onChange={set('ay')} />
-                <Input label="Orientation date" type="date" value={f.orientation} error={errs.orientation} hint="If a campus event moves the orientation, edit the date here." onChange={set('orientation')} />
-                <Input label="Submission deadline" type="date" value={f.deadline} error={errs.deadline} hint="Initial credentials close at the end of this day." onChange={set('deadline')} />
+                <Input label="Orientation date" type="date" value={f.orientation} error={errs.orientation} disabled={orientationLocked} hint={orientationLocked ? 'Locked because this date has passed.' : 'If a campus event moves the orientation, edit the date here.'} onChange={set('orientation')} />
+                <div className="date-time">
+                  <Input label="Submission deadline" type="date" value={f.deadline} error={errs.deadline} hint="Initial credentials close at this date and time." onChange={set('deadline')} />
+                  <Input label={"\u00a0"} type="time" aria-label="Submission deadline time" value={f.deadlineTime} error={errs.deadlineTime} onChange={set('deadlineTime')} />
+                </div>
                 <Input label="Deliberation date" type="date" value={f.deliberation} error={errs.deliberation} hint="Last Wednesday of the first month of the quarter (CAPP meeting rule)." onChange={set('deliberation')} />
-                <Input label="Revision deadline" type="date" value={f.revisionDeadline} error={errs.revisionDeadline} hint="3 to 5 days after the deliberation. For corrections required after deliberation." onChange={set('revisionDeadline')} />
+                <div className="date-time">
+                  <Input label="Revision deadline" type="date" value={f.revisionDeadline} error={errs.revisionDeadline} hint="3 to 5 days after the deliberation. For corrections required after deliberation." onChange={set('revisionDeadline')} />
+                  <Input label={"\u00a0"} type="time" aria-label="Revision deadline time" value={f.revisionTime} error={errs.revisionTime} onChange={set('revisionTime')} />
+                </div>
               </div>
+              {orderOk && <Banner tone="success">Date order check passed: Orientation, Submission, Deliberation, Revision.</Banner>}
               <Banner tone="warn"><strong>Before you save:</strong> moving a deadline later reopens it for all applicants. Applicants see the new dates right away.</Banner>
               <div className="row-between">
-                <div className="row"><Button type="submit" disabled={!changed}>Save changes</Button><Button variant="secondary" type="button" disabled={!changed} onClick={() => { setF(state.cycle); setErrs({}); }}>Cancel</Button></div>
+                <div className="row"><Button type="submit" disabled={!changed}>Save changes</Button><Button variant="secondary" type="button" disabled={!changed} onClick={() => { setF(base); setErrs({}); }}>Cancel</Button></div>
                 <span className="small muted">Every change is recorded in the Activity Log.</span>
               </div>
             </form>
@@ -72,7 +85,7 @@ export function Cycle() {
         </div>
         <div className="stack" style={{ gap: 16 }}>
           <Card title="What applicants see">
-            <KV items={[['Orientation', fmtDate(state.cycle.orientation)], ['Submission deadline', fmtDate(state.cycle.deadline)], ['Deliberation', fmtDate(state.cycle.deliberation)], ['Revision deadline', fmtDate(state.cycle.revisionDeadline)]]} />
+            <KV items={[['Orientation', fmtDate(state.cycle.orientation)], ['Submission deadline', fmtDeadline(state.cycle.deadline, state.cycle.deadlineTime)], ['Deliberation', fmtDate(state.cycle.deliberation)], ['Revision deadline', fmtDeadline(state.cycle.revisionDeadline, state.cycle.revisionTime)]]} />
             <p className="small muted">Preview of the applicant view. Saved dates only.</p>
           </Card>
           <Card title="Orientation" action={<Badge tone={sent === active.length ? 'green' : 'blue'}>{sent === active.length ? 'All sent' : sent ? 'Partly sent' : 'Not sent'}</Badge>}>

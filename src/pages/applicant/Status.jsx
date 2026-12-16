@@ -1,6 +1,6 @@
 import { Badge, Banner, Button, Card, Empty, KV, PageHeader } from '../../components/ui.jsx';
 import { statusOf, rankOf, appliedOf } from '../../data/mock.js';
-import { fmtDate } from '../../lib/format.js';
+import { fmtDate, fmtDeadline } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
 const FLOW = ['Draft', 'Submitted', 'Under Evaluation', 'For Revision', 'Deliberated', 'BOR Decision Recorded'];
@@ -82,7 +82,7 @@ export function Status() {
         <aside className="stack">
           <Card title="What happens now">
             <p className="small">{now}</p>
-            <KV items={[['Deliberation', fmtDate(c.deliberation)], ['Revision deadline', `${fmtDate(c.revisionDeadline)}, 5:00 PM`]]} />
+            <KV items={[['Deliberation', fmtDate(c.deliberation)], ['Revision deadline', fmtDeadline(c.revisionDeadline, c.revisionTime)]]} />
           </Card>
           <Card title="What the statuses mean">
             <dl className="meanings">
@@ -102,12 +102,12 @@ export function Feedback() {
   const { state, applicant, feedback } = useMine();
   const openOnes = feedback.filter((f) => !f.resolved);
   const status = statusOf(applicant, state);
-  const deadline = `${fmtDate(state.cycle.revisionDeadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(state.cycle.revisionDeadline, state.cycle.revisionTime);
   return (
     <>
       <PageHeader title="Evaluator feedback and corrections" sub="Requested corrections from your evaluators" actions={<Badge tone={status === 'For Revision' ? 'yellow' : 'blue'}>{status}</Badge>} />
       {state.deliberation[applicant.id]?.corrections && (
-        <Banner title="The committee asked for final revisions" action={<Button size="sm" to="/applicant/revisions">Open final revisions</Button>}>Submit them by {fmtDate(state.deliberation[applicant.id].revisionDeadline || state.cycle.revisionDeadline)}, 5:00 PM.</Banner>
+        <Banner title="The committee asked for final revisions" action={<Button size="sm" to="/applicant/revisions">Open final revisions</Button>}>Submit them by {fmtDeadline(state.deliberation[applicant.id].revisionDeadline || state.cycle.revisionDeadline, state.cycle.revisionTime)}.</Banner>
       )}
       {openOnes.length > 0 && (
         <Banner tone="warn" title={`${openOnes.length} correction${openOnes.length > 1 ? 's are' : ' is'} waiting for you · resubmit by ${deadline}`}>Fix each item, then resubmit the stage it belongs to.</Banner>

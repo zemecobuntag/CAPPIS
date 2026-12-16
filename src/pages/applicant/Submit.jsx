@@ -3,7 +3,7 @@ import { rankOf, appliedOf } from '../../data/mock.js';
 import { Link, useNavigate } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Check, Confirm, Input, KV, Notice, PageHeader, Select, validateFile } from '../../components/ui.jsx';
 import { APPROVED, RANK_OPTIONS, SEMESTERS, TER_MIN, cfpProblems, reusing, serviceLength, terAverage, terSemesters } from '../../lib/cfp.js';
-import { daysLeft, fmtDate, stamp } from '../../lib/format.js';
+import { daysLeft, fmtDate, stamp, fmtDeadline } from '../../lib/format.js';
 import { useMine, LockedNotice, StageBar, STATUS_TONE } from './shared.jsx';
 
 export function Coa() {
@@ -22,7 +22,7 @@ export function Coa() {
   const lockedOut = isOpen ? revClosed : !journey.coa && closed;
   const canEdit = isOpen ? !revClosed : !journey.coa && !closed;
   const status = lockedOut ? 'Not submitted' : isOpen ? 'For Revision' : journey.coa ? 'Submitted' : 'Draft';
-  const deadline = `${fmtDate(isOpen ? c.revisionDeadline : c.deadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(isOpen ? c.revisionDeadline : c.deadline, isOpen ? c.revisionTime : c.deadlineTime);
   const changed = file && file !== journey.coa;
   const docState = isOpen && !changed ? 'Needs correction' : file ? 'Uploaded' : 'Missing';
 
@@ -250,7 +250,7 @@ export function Cfp() {
   const lockedOut = isOpen ? revClosed : !journey.cfp && closed;
   const canEdit = (key) => (isOpen ? (general || !!noteOf(key)) && !revClosed : !journey.cfp && !closed);
   const status = lockedOut ? 'Not submitted' : isOpen ? 'For Revision' : journey.cfp ? 'Submitted' : 'Draft';
-  const deadline = `${fmtDate(isOpen ? c.revisionDeadline : c.deadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(isOpen ? c.revisionDeadline : c.deadline, isOpen ? c.revisionTime : c.deadlineTime);
   const problems = cfpProblems(f);
   const bad = new Set(tried ? problems.map(([k]) => k) : []);
   const reuse = reusing(f);
