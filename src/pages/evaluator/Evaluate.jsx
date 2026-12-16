@@ -12,6 +12,11 @@ function ItemReview({ item, review, locked, onSave }) {
   const [saved, setSaved] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [matches, setMatches] = useState(review?.status === 'verified');
+  const [ask, setAsk] = useState(false);
+  function commit() {
+    onSave({ status, note: note.trim() });
+    setSaved(true);
+  }
   function save() {
     if (!status) return setErr('Choose a finding first.');
     if (item.reused && status === 'verified') {
@@ -20,8 +25,8 @@ function ItemReview({ item, review, locked, onSave }) {
     }
     if (status !== 'verified' && !note.trim()) return setErr('Add a note so the applicant knows what to fix.');
     setErr('');
-    onSave({ status, note: note.trim() });
-    setSaved(true);
+    if (item.group === 'coa') return setAsk(true);
+    commit();
   }
   return (
     <Card>
@@ -48,6 +53,11 @@ function ItemReview({ item, review, locked, onSave }) {
         <Textarea label="Findings" value={note} error={err} onChange={(e) => { setNote(e.target.value); setSaved(false); }} />
       </fieldset>
       {!locked && <div className="row"><Button size="sm" onClick={save}>Record findings</Button>{saved && <span className="small muted">Saved.</span>}</div>}
+      {ask && (
+        <Confirm title="Record this COA result?" confirmLabel="Record COA result" onCancel={() => setAsk(false)} onConfirm={() => { setAsk(false); commit(); }}>
+          {status === 'verified' ? 'The COA is marked Verified and the CFP check can go on.' : 'The applicant will be asked to upload a new copy of the COA.'}
+        </Confirm>
+      )}
       {viewing && (
         <Modal title="Document view" onClose={() => setViewing(false)} actions={<Button onClick={() => setViewing(false)}>Close</Button>}>
           <strong>{item.label}</strong>
@@ -116,6 +126,7 @@ function CfpOutcome({ t }) {
 
 export function EvalDocs({ mode }) {
   const t = useTarget();
+  const [coaDone, setCoaDone] = useState(false);
   if (!t.applicant || t.applicant.progress < 2) return <NotFoundApplicant />;
   const groups = mode === 'credentials' ? ['cred'] : ['coa', 'cfp'];
   const items = t.items.filter((i) => groups.includes(i.group));
@@ -127,8 +138,9 @@ export function EvalDocs({ mode }) {
       {!t.isMine && <Banner tone="warn" title="View only">Only the assigned evaluator can record findings.</Banner>}
       {t.isMine && t.evaluation?.confirmed && <Banner tone="success" title="Evaluation confirmed">Findings are locked.</Banner>}
       {items.length === 0 ? <Empty title="Nothing to evaluate">This applicant has no documents in this group.</Empty> : items.map((i) => (
-        <ItemReview key={`${i.id}-${t.reviews[i.id]?.status || 'none'}`} item={i} review={t.reviews[i.id]} locked={t.locked} onSave={(r) => t.actions.setReview(t.id, i.id, r, t.user.name, i.label)} />
+        <ItemReview key={`${i.id}-${t.reviews[i.id]?.status || 'none'}`} item={i} review={t.reviews[i.id]} locked={t.locked} onSave={(r) => { t.actions.setReview(t.id, i.id, r, t.user.name, i.label); if (i.group === 'coa') setCoaDone(true); }} />
       ))}
+      {coaDone && <Notice title="COA result recorded" label="Done" onClose={() => setCoaDone(false)}>{t.applicant.name} can see the COA result.</Notice>}
       {mode === 'coa-cfp' && items.length > 0 && <CfpOutcome t={t} />}
       {mode === 'credentials' && items.length > 0 && <p className="muted">Raw points of the credentials listed: <strong>{fmt(raw)}</strong></p>}
       <div className="row">

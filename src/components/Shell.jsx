@@ -29,7 +29,8 @@ const MENUS = {
     ['/applicant/history', 'Credential History'],
   ],
   evaluator: [
-    ['/evaluator', 'Assigned Applicants', true, ['/evaluator/applicant/']],
+    ['/evaluator', 'Dashboard', true],
+    ['/evaluator/assigned', 'Assigned Applicants', false, ['/evaluator/applicant/']],
     ['/evaluator/coa-cfp', 'Evaluate COA & CFP'],
     ['/evaluator/credentials', 'Evaluate Credentials'],
     ['/evaluator/outcome', 'Points & Outcome'],
@@ -101,7 +102,7 @@ function Shell({ user }) {
   const current = menu.find(([to, , end, also = []]) => to !== '#' && ( (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x))));
   return (
     <div className="app">
-      <header className={`topbar${user.role === 'applicant' || user.role === 'admin' ? ' topbar-light' : ''}`}>
+      <header className={`topbar${user.role !== 'hrmd' ? ' topbar-light' : ''}`}>
         <button type="button" className="icon-btn menu-btn" aria-label="Open menu" onClick={() => setOpen(true)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M4 6h16M4 12h16M4 18h16" />

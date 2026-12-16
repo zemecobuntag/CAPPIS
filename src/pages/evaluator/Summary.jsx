@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { EVAL, OUTCOME_TONE } from '../../data/outcomes.js';
-import { Badge, Button, Empty, PageHeader, Stat } from '../../components/ui.jsx';
+import { Badge, Button, Empty, Notice, PageHeader, Stat } from '../../components/ui.jsx';
 import { computedRank, fmt } from '../../lib/points.js';
 import { downloadCsv } from '../../lib/format.js';
 import { useEv } from './shared.jsx';
@@ -8,6 +8,7 @@ import { useEv } from './shared.jsx';
 export function Summary() {
   const { state, user, mine } = useEv();
   const [show, setShow] = useState(false);
+  const [exported, setExported] = useState(false);
   const rows = mine.filter((a) => state.evaluations[a.id]?.confirmed);
   const rec = rows.filter((a) => state.evaluations[a.id].outcome === EVAL.PASS).length;
   function exportIt() {
@@ -15,6 +16,7 @@ export function Summary() {
       ['Applicant', 'Department', 'Rank applied for', 'Total points', 'Computed rank', 'Outcome', 'Remarks'],
       ...rows.map((a) => [a.name, a.college, a.appliedRank, fmt(a.points), computedRank(a.points, state.setup), state.evaluations[a.id].outcome, state.evaluations[a.id].remarks]),
     ]);
+    setExported(true);
   }
   return (
     <>
@@ -29,6 +31,7 @@ export function Summary() {
         </table></div>
       )}
       <p className="small muted">The export is a .csv file that opens in Excel.</p>
+      {exported && <Notice title="Summary exported" label="Done" onClose={() => setExported(false)}>The evaluation summary was saved as a .csv file that opens in Excel.</Notice>}
     </>
   );
 }
