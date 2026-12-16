@@ -67,6 +67,13 @@ export function initialState() {
     P('j-pascual', 'J. Pascual', 'College of Fisheries and Marine Science', 'Assistant Professor', 'ev-reyes', 4, 81.3),
     P('k-uy', 'K. Uy', 'College of Fisheries and Marine Science', 'Instructor', 'ev-aquino', 4, 64.9, { type: 'new_recruit' }),
   ];
+  // Ranks with levels, as in Figma H3.6: three Instructor III → Assistant Professor I, the rest Instructor II → Instructor III.
+  applicants.forEach((a) => {
+    if (a.id === 'a-santos') return;
+    Object.assign(a, ['m-cruz', 'l-dizon', 'r-mendoza'].includes(a.id)
+      ? { rank: 'Instructor', rankLevel: 'III', appliedRank: 'Assistant Professor', appliedLevel: 'I' }
+      : { rank: 'Instructor', rankLevel: 'II', appliedRank: 'Instructor', appliedLevel: 'III' });
+  });
   // Sample employee IDs and orientation dates for the HRMD Applicants table (Figma H3).
   applicants.forEach((a, i) => { a.employeeId = `20${12 + (i % 8)}-0${311 + i * 37}`; a.orientationAt = '2026-11-25'; if (a.progress >= 2) a.cfpAt = '2026-11-24'; if (a.evaluatorId) a.assignedAt = '2026-11-26'; });
 
@@ -78,7 +85,7 @@ export function initialState() {
   };
 
   return {
-    version: 17,
+    version: 18,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {

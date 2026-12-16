@@ -17,6 +17,7 @@ export function CycleInfo() {
     [fmtDate(c.orientation), 'Orientation', "HRMD walks applicants through the ISRP and this cycle's requirements.", isPast(c.orientation)],
     [`Until ${deadline}`, 'Credential submission', 'Submit in order: COA, then CFP requirements, then credentials.', isPast(c.deadline)],
     [`After ${fmtDate(c.deadline)}`, 'Evaluation', 'CAPP evaluators review your documents and may request corrections.', isPast(c.deliberation)],
+    ...(c.resubmissionDeadline ? [[fmtDeadline(c.resubmissionDeadline, c.resubmissionTime), 'Resubmission deadline', 'Last day to resubmit documents an evaluator asked you to correct.', isPast(c.resubmissionDeadline, c.resubmissionTime)]] : []),
     [fmtDate(c.deliberation), 'Deliberation', 'The committee deliberates on all evaluated applications.', isPast(c.deliberation)],
     [fmtDeadline(c.revisionDeadline, c.revisionTime), 'Revision deadline', 'Last day to resubmit requested corrections and final revisions.', isPast(c.revisionDeadline)],
     ['After the BOR meeting', 'BOR decision recorded', "The Board of Regents decision is recorded on your application.", false],
@@ -56,7 +57,7 @@ export function CycleInfo() {
             <ul className="small">
               <li>Each stage can be submitted only until {deadline}.</li>
               <li>A saved draft is not a submission.</li>
-              <li>When an evaluator requests a revision, you can resubmit until {fmtDeadline(c.revisionDeadline, c.revisionTime)}.</li>
+              <li>When an evaluator requests a revision, you can resubmit until {c.resubmissionDeadline ? fmtDeadline(c.resubmissionDeadline, c.resubmissionTime) : fmtDeadline(c.revisionDeadline, c.revisionTime)}.</li>
             </ul>
             <Button to="/applicant/coa">Go to COA</Button>
           </Card>
