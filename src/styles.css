@@ -373,4 +373,10 @@ input.cell:disabled { background: var(--g100); }
 .filter-input { width: 180px; min-height: 38px; padding: 6px 12px; font-size: 13px; }.brand-name small { display: block; font-size: 12px; font-weight: 400; letter-spacing: 0; opacity: 0.85; }
 .doc-link { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--g300); border-radius: 10px; }
 .doc-link a { font-size: 13px; font-weight: 600; text-decoration: none; }
-.form-file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--g100); }
+.form-file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--g100); }.select-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 12px; background: var(--blue900); color: #fff; }
+.select-bar .btn-secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.7); }
+.btn-yellow { background: var(--yellow); color: var(--blue900); }
+tr.row-selected td { background: var(--blue100); }
+.stack-sm { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.steps-card { display: flex; align-items: center; gap: 14px; }
+.steps-card .grow { flex: 1; }

@@ -91,6 +91,7 @@ export default function App() {
         <Route index element={<H.Dashboard />} />
         <Route path="cycle" element={<H.Cycle />} />
         <Route path="applicants" element={<H.Applicants />} />
+        <Route path="applicants/:id" element={<H.ApplicantDetail />} />
         <Route path="assign" element={<H.Assign />} />
         <Route path="monitor" element={<H.Monitor />} />
         <Route path="outcomes" element={<H.Outcomes />} />

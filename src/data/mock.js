@@ -67,6 +67,8 @@ export function initialState() {
     P('j-pascual', 'J. Pascual', 'Department of Mathematics', 'Assistant Professor', 'ev-reyes', 4, 81.3),
     P('k-uy', 'K. Uy', 'Department of Information Technology', 'Instructor', 'ev-aquino', 4, 64.9, { type: 'new_recruit' }),
   ];
+  // Sample employee IDs and orientation dates for the HRMD Applicants table (Figma H3).
+  applicants.forEach((a, i) => { a.employeeId = `20${12 + (i % 8)}-0${311 + i * 37}`; a.orientationAt = '2026-11-25'; if (a.progress >= 2) a.cfpAt = '2026-11-24'; if (a.evaluatorId) a.assignedAt = '2026-11-26'; });
 
   const evaluations = {
     'r-mendoza': { outcome: EVAL.PASS, remarks: 'All documents are complete and verified.', confirmed: true, at: 'Dec 1, 2026 9:30 AM' },
@@ -76,7 +78,7 @@ export function initialState() {
   };
 
   return {
-    version: 12,
+    version: 13,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {
