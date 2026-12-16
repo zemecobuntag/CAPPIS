@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Badge, Banner, Button, Card, KV, PageHeader } from '../../components/ui.jsx';
 import { Icon } from '../../components/icons.jsx';
 import { statusOf, rankOf, appliedOf } from '../../data/mock.js';
-import { fmtDate } from '../../lib/format.js';
+import { fmtDate, fmtDeadline } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
 // Minimum points for level I of each rank (ISRP, Figma A4).
@@ -27,7 +27,7 @@ export function Journey() {
       chips: ['Educational attainment', 'Work experience', 'Productivity', 'TER', 'Professional growth', 'Institutional service', 'Extension'], foot: '7 criteria · You can reuse BOR-approved credentials' },
   ];
   const submitted = Math.min(p, 3);
-  const deadline = `${fmtDate(c.deadline)}, 5:00 PM`;
+  const deadline = fmtDeadline(c.deadline, c.deadlineTime);
   return (
     <>
       <PageHeader title="My Promotion Journey" sub={`${c.ay} · ${rankOf(applicant)} → ${appliedOf(applicant)}`} actions={<Badge>{statusOf(applicant, state)}</Badge>} />
@@ -57,7 +57,7 @@ export function Journey() {
               ['Orientation', fmtDate(c.orientation)],
               ['Submission deadline', deadline],
               ['Deliberation', fmtDate(c.deliberation)],
-              ['Revision deadline', `${fmtDate(c.revisionDeadline)}, 5:00 PM`],
+              ['Revision deadline', fmtDeadline(c.revisionDeadline, c.revisionTime)],
             ]} />
             <Button variant="secondary" to="/applicant/cycle">View promotion cycle</Button>
           </Card>

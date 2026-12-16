@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Badge, Banner, Button, Card, Confirm, Empty, KV, Notice, PageHeader, Textarea, validateFile } from '../../components/ui.jsx';
-import { downloadCsv, fmtDate, isPast } from '../../lib/format.js';
+import { downloadCsv, fmtDate, isPast, fmtDeadline } from '../../lib/format.js';
 import { Icon } from '../../components/icons.jsx';
 import { useMine, PAST_EVALUATION } from './shared.jsx';
 import { BOR, DELIB } from '../../data/outcomes.js';
@@ -20,8 +20,8 @@ export function Revisions() {
   const [confirm, setConfirm] = useState(false);
   const [msg, setMsg] = useState('');
   const deadlineIso = delib?.revisionDeadline || state.cycle.revisionDeadline;
-  const deadline = `${fmtDate(deadlineIso)}, 5:00 PM`;
-  const closed = isPast(deadlineIso);
+  const deadline = fmtDeadline(deadlineIso, state.cycle.revisionTime);
+  const closed = isPast(deadlineIso, state.cycle.revisionTime);
   const items = (delib?.corrections || '').split('\n').map((t) => t.replace(/^\s*([-•*]|\d+[.)])\s*/, '').trim()).filter(Boolean);
   const ready = items.filter((_, i) => files[i]).length;
   const status = closed ? 'Revision closed' : statusOf(applicant, state);

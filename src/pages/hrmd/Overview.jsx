@@ -4,6 +4,7 @@ import { useStore } from '../../store.jsx';
 import { Badge, Banner, Button, Card, Empty, KV, PageHeader, Skeleton, Stat, useLoading } from '../../components/ui.jsx';
 import { STAGES, statusOf, activeApplicants } from '../../data/mock.js';
 import { fmtDate } from '../../lib/format.js';
+import { describe } from '../../lib/activity.js';
 import { evName } from './shared.jsx';
 
 export function Dashboard() {
@@ -63,7 +64,9 @@ export function Monitor() {
 }
 
 // Who did it, read from the start of the log sentence (HRMD lines, evaluators or applicants).
-function actorOf(state, text) {
+function actorOf(state, x) {
+  const { text } = x;
+  if (x.detail || /^The system administrator/.test(text)) return { who: 'System Administrator', role: 'Admin', rest: text.replace(/^The system administrator /, '') };
   if (/^(HRMD|Orientation|Activation)/.test(text)) return { who: 'HRMD Office', role: 'HRMD', rest: text.replace(/^HRMD /, '') };
   const ev = state.users.find((u) => u.name && text.startsWith(`${u.name} `));
   if (ev) return { who: ev.name, role: ev.role === 'evaluator' ? 'Evaluator' : ev.role === 'admin' ? 'Admin' : 'HRMD', rest: text.slice(ev.name.length + 1) };
@@ -80,25 +83,27 @@ export function Activity() {
   const { state } = useStore();
   const [q, setQ] = useState('');
   const [role, setRole] = useState('All users');
+  const [action, setAction] = useState('All actions');
   const [period, setPeriod] = useState('current');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const cur = state.cycle.ay;
-  const rows = state.activity.map((x) => ({ ...x, ...actorOf(state, x.text), cycle: x.ay || SEED_AY, day: dayOf(x.at) }));
+  const rows = state.activity.map((x) => { const r = { ...x, ...actorOf(state, x), cycle: x.ay || SEED_AY, day: dayOf(x.at) }; return { ...r, ...describe(r) }; });
+  const actionsList = ['All actions', ...new Set(rows.map((x) => x.action))];
   const past = [...new Set(rows.map((x) => x.cycle))].filter((a) => a !== cur);
   const inPeriod = (x) => (period === 'all' ? true
     : period === 'current' ? x.cycle === cur
       : period === 'custom' ? (!from || x.day >= from) && (!to || x.day <= to)
         : x.cycle === period);
-  const list = rows.filter((x) => inPeriod(x) && (role === 'All users' || x.role === role) && `${x.who} ${x.text}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = rows.filter((x) => inPeriod(x) && (role === 'All users' || x.role === role) && (action === 'All actions' || x.action === action) && `${x.who} ${x.text}`.toLowerCase().includes(q.trim().toLowerCase()));
   const total = rows.filter(inPeriod).length;
-  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   return (
     <>
       <PageHeader title="Activity Log" sub="Read-only record of promotion-process actions. Entries cannot be edited or deleted." />
       <div className="row">
         <input className="filter-input" style={{ width: 260 }} type="search" aria-label="Search applicant, record or user" placeholder="Search applicant, record or user" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="filter-input" aria-label="Filter by user" value={role} onChange={(e) => setRole(e.target.value)}>{['All users', 'HRMD', 'Evaluator', 'Applicant'].map((r) => <option key={r}>{r}</option>)}</select>
+        <select className="filter-input" aria-label="Filter by action" value={action} onChange={(e) => setAction(e.target.value)}>{actionsList.map((r) => <option key={r}>{r}</option>)}</select>
         <span className="small muted">Period</span>
         <select className="filter-input" style={{ width: 260 }} aria-label="Period" value={period} onChange={(e) => setPeriod(e.target.value)}>
           <option value="current">Current cycle ({cur})</option>
@@ -114,10 +119,11 @@ export function Activity() {
           <label className="row small">To <input className="filter-input" type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
         </div>
       )}
+      {period !== 'current' && period !== 'all' && period !== 'custom' && <Banner>Viewing <strong>{period}</strong> · Closed · read-only. Setup changes and registrations outside any cycle are included.</Banner>}
       {list.length === 0 ? <Empty title="No entries">{period === 'custom' ? 'No actions were logged in this date range.' : 'No actions match these filters.'}</Empty> : (
         <div className="table-wrap soft wrap"><table>
-          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Cycle</th></tr></thead>
-          <tbody>{list.map((x) => <tr key={x.id}><td>{x.at}</td><td><strong>{x.who}</strong>{x.role && <><br /><span className="small muted">{x.role}</span></>}</td><td>{cap(x.rest)}</td><td>{x.cycle}</td></tr>)}</tbody>
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Record affected</th><th>Before → After</th><th>Cycle</th></tr></thead>
+          <tbody>{list.map((x) => <tr key={x.id}><td>{x.at}</td><td><strong>{x.who}</strong>{x.role && <><br /><span className="small muted">{x.role}</span></>}</td><td>{x.action}</td><td>{x.record}</td><td className="pre-line">{x.change}</td><td>{x.cycle}</td></tr>)}</tbody>
         </table></div>
       )}
       <p className="small muted">Showing {list.length === total ? `all ${total}` : `${list.length} of ${total}`} entries</p>
