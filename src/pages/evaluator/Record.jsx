@@ -1,59 +1,85 @@
 import { useState } from 'react';
-import { BackLink, Badge, Banner, Button, Card, KV, Modal, PageHeader, Textarea } from '../../components/ui.jsx';
-import { statusOf, cfpCleared } from '../../data/mock.js';
+import { BackLink, Badge, Banner, Button, Card, KV, Notice, Textarea } from '../../components/ui.jsx';
 import { reviewSummary } from '../../lib/items.js';
-import { useTarget, statusTone, NotFoundApplicant } from './shared.jsx';
+import { daysLeft, downloadCsv, fmtDate } from '../../lib/format.js';
+import { fmt } from '../../lib/points.js';
+import { cfpCleared } from '../../data/mock.js';
+import { useTarget, docStatus, stepOf, NotFoundApplicant } from './shared.jsx';
 
+// Figma "Applicant Record" · numbered steps COA, CFP, Credentials, then the outcome.
 export function Record() {
   const t = useTarget();
-  const [view, setView] = useState(null);
   const [comment, setComment] = useState(null);
   const [saved, setSaved] = useState(false);
+  const [exported, setExported] = useState(false);
   if (!t.applicant || t.applicant.progress < 2) return <NotFoundApplicant />;
   const a = t.applicant;
-  const sum = reviewSummary(t.items, t.reviews);
   const text = comment ?? t.state.comments[a.id] ?? '';
+  const group = (g) => reviewSummary(t.items.filter((i) => i.group === g), t.reviews);
+  const cfp = group('cfp');
+  const cred = group('cred');
+  const s = stepOf(a, t.state);
+  const openFb = (t.state.feedback[a.id] || []).filter((f) => !f.resolved).length;
+  const d = t.state.cycle.deliberation;
+  const steps = [
+    { n: 1, title: 'COA', sub: 'Uploaded', g: 'coa', to: `/evaluator/coa-cfp/${a.id}` },
+    { n: 2, title: 'CFP', sub: cfpCleared(a) ? 'CFP outcome recorded: Passed' : `${cfp.verified + cfp.flagged} of ${cfp.total} items reviewed`, g: 'cfp', to: `/evaluator/coa-cfp/${a.id}` },
+    { n: 3, title: 'Credentials', sub: a.progress < 3 ? 'Waiting for the applicant to submit' : `${cred.verified + cred.flagged} of ${cred.total} items reviewed`, g: 'cred', to: `/evaluator/credentials/${a.id}`, locked: a.progress < 3 },
+  ];
+  function exportIt() {
+    downloadCsv(`cappis-${a.id}-record.csv`, [
+      ['Applicant', 'Item', 'File', 'Finding', 'Note'],
+      ...t.items.map((i) => [a.name, i.label, i.file, t.reviews[i.id]?.status || 'Not reviewed', t.reviews[i.id]?.note || '']),
+    ]);
+    setExported(true);
+  }
   return (
     <>
-      <BackLink to="/evaluator/assigned">Assigned Applicants</BackLink>
-      <PageHeader title={a.name} sub={a.college} actions={<Badge tone={statusTone(a)}>{statusOf(a, t.state)}</Badge>} />
-      {!t.isMine && <Banner tone="warn" title="View only">You are viewing another evaluator's applicant. Only the assigned evaluator can record findings.</Banner>}
+      <BackLink to="/evaluator/assigned">Applicant Record</BackLink>
+      {!t.isMine && <Banner tone="warn" title="View only">You are viewing another evaluator&apos;s applicant. Only the assigned evaluator can record findings.</Banner>}
       {t.isMine && t.evaluation?.confirmed && <Banner tone="success" title="Evaluation confirmed">Only HRMD can change the outcome now.</Banner>}
-      <Card title="Applicant record">
-        <KV items={[['Current rank', a.rank], ['Rank applied for', a.appliedRank], ['Applicant type', a.type === 'new_recruit' ? 'New recruit' : 'Regular'], ['Email', a.email], ['Documents verified', `${sum.verified} of ${sum.total}`], ['Flagged', String(sum.flagged)]]} />
+      <Card>
+        <div className="row-between">
+          <div><h2 style={{ margin: 0 }}>{a.name}</h2><p className="small muted">{a.college} · {a.rank}, applying for {a.appliedRank}</p></div>
+          <div className="row">
+            <div style={{ textAlign: 'right' }}><span className="small muted">Deliberation date</span><br /><strong>{fmtDate(d)} · {daysLeft(d)} days left</strong></div>
+            <Button variant="secondary" onClick={exportIt}>Export to Excel</Button>
+          </div>
+        </div>
       </Card>
-      <Card title="Documents">
-        <div className="list">
-          {t.items.map((i) => (
-            <div className="row-between" key={i.id}>
-              <span><strong>{i.label}</strong><br /><span className="small muted">{i.file}</span></span>
-              <span className="row">
-                <Badge tone={t.reviews[i.id]?.status === 'verified' ? 'green' : t.reviews[i.id] ? 'red' : 'gray'}>{t.reviews[i.id]?.status === 'verified' ? 'Verified' : t.reviews[i.id]?.status === 'revision' ? 'Revision requested' : t.reviews[i.id]?.status === 'invalid' ? 'Not Verified' : 'Not reviewed'}</Badge>
-                <Button size="sm" variant="secondary" onClick={() => setView(i)}>View</Button>
-              </span>
+      {steps.map((st) => {
+        const [label, tone] = docStatus(a, t.state, st.g);
+        const todo = tone === 'blue';
+        return (
+          <Card key={st.n}>
+            <div className="steps-card">
+              <span className="step-num">{st.n}</span>
+              <div className="grow"><strong>{st.title}</strong><p className="small muted">{st.sub}</p></div>
+              <Badge tone={tone}>{label}</Badge>
+              {st.locked ? <Button variant="secondary" disabled>Evaluate</Button>
+                : <Button variant={todo && t.isMine ? 'primary' : 'secondary'} to={st.to}>{!t.isMine ? 'View' : label === 'Resubmitted' ? 'Re-check' : todo ? (st.g === 'cred' ? 'Evaluate' : 'Continue') : 'View'}</Button>}
             </div>
-          ))}
+          </Card>
+        );
+      })}
+      <Card title="Summary">
+        <KV items={[
+          ['Computed points', a.progress >= 3 ? fmt(a.points) : 'Pending credentials evaluation'],
+          ['Evaluation outcome', t.evaluation?.confirmed ? t.evaluation.outcome : 'Pending'],
+          ['Requested revisions', openFb ? `${openFb} open` : 'None sent yet'],
+        ]} />
+      </Card>
+      <Card>
+        <div className="row-between">
+          <div><strong>Evaluation outcome</strong><p className="small muted">Available after COA, CFP and credentials are evaluated.</p></div>
+          <Button disabled={!t.isMine || (s.key !== 'ready' && !t.evaluation?.confirmed)} to={s.key === 'ready' || t.evaluation?.confirmed ? `/evaluator/outcome/${a.id}` : undefined}>Record evaluation outcome</Button>
         </div>
       </Card>
       <Card title="Comment">
         <Textarea label="Comment for this applicant" value={text} disabled={t.locked} onChange={(e) => { setComment(e.target.value); setSaved(false); }} hint="Visible to you and HRMD." />
         {!t.locked && <div className="row"><Button variant="secondary" onClick={() => { t.actions.setComment(a.id, text); setSaved(true); }}>Save comment</Button>{saved && <span className="small muted">Comment saved.</span>}</div>}
       </Card>
-      {t.isMine && a.progress === 2 && !cfpCleared(a) && <Banner title="CFP outcome needed" action={<Button size="sm" to={`/evaluator/coa-cfp/${a.id}`}>Evaluate COA & CFP</Button>}>The applicant cannot add credentials until you record a Passed CFP outcome.</Banner>}
-      {t.isMine && (
-        <div className="row">
-          <Button to={`/evaluator/coa-cfp/${a.id}`}>Evaluate COA & CFP</Button>
-          <Button to={`/evaluator/credentials/${a.id}`}>Evaluate credentials</Button>
-          <Button variant="secondary" to={`/evaluator/outcome/${a.id}`}>Points & outcome</Button>
-        </div>
-      )}
-      {view && (
-        <Modal title="Document view" onClose={() => setView(null)} actions={<Button onClick={() => setView(null)}>Close</Button>}>
-          <strong>{view.label}</strong>
-          <p>File: {view.file}</p>
-          <p className="small">Preview is not available in this demo. A real deployment would show the uploaded file here.</p>
-        </Modal>
-      )}
+      {exported && <Notice title="Record exported" label="Done" onClose={() => setExported(false)}>{a.name}&apos;s record was saved as a .csv file that opens in Excel.</Notice>}
     </>
   );
 }

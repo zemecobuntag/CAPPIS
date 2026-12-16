@@ -186,6 +186,7 @@ function makeActions(mutate) {
         const a = findApplicant(d, applicantId);
         if (a.progress < 3) a.cfpCleared = false;
         raise(a, 2);
+        a.cfpAt = new Date().toISOString().slice(0, 10);
         resolveFeedback(d, applicantId, 'cfp');
         log(d, `${a.name} submitted the CFP requirements.`);
       });
@@ -321,12 +322,15 @@ function makeActions(mutate) {
       return mutate((d) => {
         const email = f.email.trim().toLowerCase();
         if (d.applicants.some((a) => a.email.toLowerCase() === email)) {
-          return { ok: false, error: 'This email is already recorded as an applicant.' };
+          return { ok: false, field: 'email', error: 'This email is already recorded as an applicant.' };
+        }
+        if (d.applicants.some((a) => a.employeeId === f.employeeId.trim())) {
+          return { ok: false, field: 'employeeId', error: 'This employee ID is already recorded.' };
         }
         const parts = f.name.trim().split(/\s+/);
         const short = parts.length > 1 ? `${parts[0][0].toUpperCase()}. ${parts[parts.length - 1]}` : parts[0];
         d.applicants.push({
-          id: `ap-${uid()}`, name: short, fullName: f.name.trim(), email: f.email.trim(), college: f.college.trim(),
+          id: `ap-${uid()}`, name: short, fullName: f.name.trim(), employeeId: f.employeeId.trim(), email: f.email.trim(), college: f.college.trim(),
           rank: f.rank, appliedRank: f.appliedRank, type: 'regular', evaluatorId: null, progress: 0, points: 0,
           orientationSent: false, activated: false,
         });
@@ -334,11 +338,13 @@ function makeActions(mutate) {
         return { ok: true, name: short };
       });
     },
-    sendOrientation() {
+    sendOrientation(ids) {
       return mutate((d) => {
-        const pending = d.applicants.filter((a) => !a.orientationSent);
+        const pending = d.applicants.filter((a) => !a.orientationSent && (!ids || ids.includes(a.id)));
+        const today = new Date().toISOString().slice(0, 10);
         pending.forEach((a) => {
           a.orientationSent = true;
+          a.orientationAt = today;
         });
         if (pending.length) log(d, `Orientation sent to ${pending.length} applicant${pending.length > 1 ? 's' : ''}.`);
         return pending.length;
@@ -356,15 +362,21 @@ function makeActions(mutate) {
         log(d, 'HRMD updated the promotion cycle dates.');
       });
     },
-    assign(ids, evaluatorId, reassign) {
+    viewDocument(applicantId, label) {
+      mutate((d) => {
+        log(d, `HRMD opened ${label} of ${findApplicant(d, applicantId).name}.`);
+      });
+    },
+    assign(ids, evaluatorId, reassign, reason = '') {
       mutate((d) => {
         const ev = d.users.find((u) => u.id === evaluatorId);
         for (const id of ids) {
           const a = findApplicant(d, id);
           a.evaluatorId = evaluatorId;
+          a.assignedAt = new Date().toISOString().slice(0, 10);
           notify(d, id, `${ev.name} is now your evaluator.`);
         }
-        log(d, `HRMD ${reassign ? 'reassigned' : 'assigned'} ${ev.name} to ${ids.length} applicant${ids.length > 1 ? 's' : ''}.`);
+        log(d, `HRMD ${reassign ? 'reassigned' : 'assigned'} ${ev.name} to ${ids.length} applicant${ids.length > 1 ? 's' : ''}.${reason ? ` Reason: ${reason}` : ''}`);
       });
     },
     recordDeliberation(applicantId, data) {

@@ -69,6 +69,7 @@ export const MENU_ICONS = {
   '/hrmd/applicants': 'users',
   '/hrmd/assign': 'user-plus',
   '/hrmd/monitor': 'eye',
+  '/hrmd/outcomes': 'scale',
   '/hrmd/deliberation': 'scale',
   '/hrmd/bor': 'landmark',
   '/hrmd/summary': 'chart-column',

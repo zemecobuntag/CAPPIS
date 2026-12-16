@@ -91,11 +91,13 @@ export default function App() {
         <Route index element={<H.Dashboard />} />
         <Route path="cycle" element={<H.Cycle />} />
         <Route path="applicants" element={<H.Applicants />} />
+        <Route path="applicants/:id" element={<H.ApplicantDetail />} />
         <Route path="assign" element={<H.Assign />} />
         <Route path="monitor" element={<H.Monitor />} />
-        <Route path="deliberation" element={<H.Deliberation />} />
-        <Route path="bor" element={<H.Bor />} />
-        <Route path="summary" element={<H.Summary />} />
+        <Route path="outcomes" element={<H.Outcomes />} />
+        <Route path="deliberation" element={<Navigate to="/hrmd/outcomes" replace />} />
+        <Route path="bor" element={<Navigate to="/hrmd/outcomes?tab=bor" replace />} />
+        <Route path="summary" element={<Navigate to="/hrmd/outcomes?tab=summary" replace />} />
         <Route path="activity" element={<H.Activity />} />
         <Route path="archive" element={<AR.Years />} />
         <Route path="archive/record/:id" element={<AR.RecordView />} />
