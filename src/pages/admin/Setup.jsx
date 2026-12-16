@@ -318,17 +318,16 @@ function AddCategory({ onBack }) {
     <>
       <button type="button" className="link-plain small cfp-add" onClick={onBack}>‹ Rank &amp; Points Setup</button>
       <h1 className="ev-title">Add category</h1>
-      <p className="small muted">New credential category</p>
+      <p className="muted">New credential category</p>
       <div className="cycle-grid">
-        <Card>
+        <Card title="Category">
           <div className="banner banner-warn small">This changes total points for every applicant from the chosen cycle.</div>
-          <h2 className="h-title">Category</h2>
           <div className="form-grid">
             <Input label="Category name" placeholder="e.g. Professional growth" value={name} error={errs.name} onChange={(e) => { setName(e.target.value); setErrs({ ...errs, name: '' }); }} />
             <Input label="Form code" value={`${code} (next)`} disabled />
           </div>
           <p className="small muted">Each requirement you add later chooses its own calculation method.</p>
-          <h2 className="h-title">Weight by rank</h2>
+          <div className="card-head"><h2>Weight by rank</h2></div>
           <p className="small muted">A rank left at 0 earns nothing from this category. Instructor and Assistant Professor have no weights.</p>
           {WEIGHTED_RANKS.map((r) => (
             <div key={r} className="row-between">
