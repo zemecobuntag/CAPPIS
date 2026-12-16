@@ -78,13 +78,13 @@ export function initialState() {
   };
 
   return {
-    version: 15,
+    version: 16,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {
       ay: 'AY 2026–2027',
       orientation: '2026-11-25',
-      deadline: '2026-12-28',
+      deadline: '2026-12-15',
       deliberation: '2027-01-27',
       revisionDeadline: '2027-02-01',
     },
