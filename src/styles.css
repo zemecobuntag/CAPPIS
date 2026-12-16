@@ -383,7 +383,6 @@ tr.row-selected td { background: var(--blue100); }
 .choice-list { display: grid; gap: 8px; margin: 6px 0 12px; }
 .choice-list label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--g300); border-radius: 10px; cursor: pointer; }
 .choice-list label.on { border-color: var(--blue900); background: var(--blue100); font-weight: 600; }
-.choice-list input { width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--blue900); }
 .pill { display: inline-block; padding: 4px 12px; border: 1px solid var(--g300); border-radius: 999px; background: #fff; font-size: 13px; color: var(--g700); }
 .cycle-grid { display: grid; gap: 16px; align-items: start; }
 @media (min-width: 1100px) { .cycle-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
@@ -453,3 +452,7 @@ tr.row-selected td { background: var(--blue100); }
 .elig-row { grid-template-columns: 32px minmax(0, 2fr) 1fr 1fr auto; align-items: center; }
 .cred-item.retired { background: var(--g100); color: var(--g700); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--blue900); cursor: pointer; }
+.select-bar .btn-secondary, .select-bar .btn-yellow { background: rgba(255, 255, 255, 0.15); color: #fff; border-color: #fff; }
+.select-bar .btn-secondary:hover:not(:disabled) { background: rgba(255, 255, 255, 0.28); }
+.select-bar .btn-yellow:hover:not(:disabled) { background: var(--yellow); color: var(--blue900); border-color: var(--yellow); }
