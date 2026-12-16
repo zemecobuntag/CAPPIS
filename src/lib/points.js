@@ -127,3 +127,13 @@ export function computedRank(total, setup = DEFAULT_SETUP) {
   }
   return result;
 }
+// Highest rank and level whose points needed (setup.levels) the rounded total reaches, e.g. 66.9 → "Assistant Professor I · 67 pts".
+const LEVEL_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+export function projectedRank(total, setup = DEFAULT_SETUP) {
+  const pts = Math.round(Number(total) || 0);
+  let best = null;
+  for (const name of RANK_NAMES) {
+    (setup.levels?.[name] || []).forEach((need, i) => { if (need !== null && need !== undefined && pts >= Number(need)) best = `${name} ${LEVEL_ROMAN[i]}`; });
+  }
+  return best ? `${best} · ${pts} pts` : '—';
+}

@@ -40,3 +40,13 @@ describe('points formula', () => {
     expect(computedRank(DEFAULT_SETUP.base['University Professor'])).toBe('University Professor');
   });
 });
+
+describe('projected rank', () => {
+  it('picks the highest rank and level the rounded total reaches', async () => {
+    const { projectedRank } = await import('./points.js');
+    expect(projectedRank(66.9)).toBe('Assistant Professor I · 67 pts');
+    expect(projectedRank(0)).toBe('—');
+    expect(projectedRank(30)).toBe('Instructor I · 30 pts');
+    expect(projectedRank(112.25)).toBe('Associate Professor II · 112 pts');
+  });
+});

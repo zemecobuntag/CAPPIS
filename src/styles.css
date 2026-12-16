@@ -418,7 +418,13 @@ tr.row-selected td { background: var(--blue100); }
 .cfp-detail { padding: 10px 12px; border-radius: 8px; background: var(--g100); }
 .cfp-detail p { margin: 0 0 6px; }
 .cfp-entry { display: grid; gap: 4px; padding-bottom: 8px; border-bottom: 1px dashed #dfe2ea; }
-.cfp-add { justify-self: start; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 14px; }
+.cfp-add { justify-self: start; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 600; color: var(--blue900); }
 .cfp-note { padding: 10px 12px; border-radius: 8px; background: #fff4cc; }
 .cfp-note p { margin: 4px 0 0; }
 .cfp-actions { align-items: center; }
+.cred-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; align-items: center; }
+.cred-total-nums { display: flex; gap: 24px; }
+.cred-total-nums p { margin: 0; }
+.cred-item { border: 1px solid #dfe2ea; border-radius: 10px; padding: 10px 14px; display: grid; gap: 4px; }
+.cred-item p { margin: 0; }
+.cred-item.doc-fix { border-color: #e0b400; background: #fffbea; }

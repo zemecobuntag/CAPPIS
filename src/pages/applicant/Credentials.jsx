@@ -2,18 +2,136 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Modal, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
 import { fmtDate, stamp } from '../../lib/format.js';
-import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, sumRaw } from '../../lib/points.js';
+import { CREDENTIAL_TYPES, CRITERIA, computePoints, fmt, projectedRank, sumRaw } from '../../lib/points.js';
 import { useMine, LockedNotice, PAST_EVALUATION, StageBar, STATUS_TONE } from './shared.jsx';
 
-// A13 · Credentials overview: CAPP Form 2 summary and Form 3 evaluation details
+// A13–A17 · Credentials: the seven ISRP criteria on one page (Figma A13). Each credential is uploaded new or reused from a BOR-approved evaluation.
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
+const SECTION = {
+  education: ['Educ.', 'Degrees and honors · CAPP Form 3, section I'],
+  experience: ['Work', 'Teaching, research, extension and other work · section II'],
+  productivity: ['Prod.', 'Books, articles, research, inventions, papers read · section III'],
+  teaching: ['TER', 'TER for the last four semesters · section IV'],
+  growth: ['Prof. growth', 'Board exams, eligibility, trainings · section V'],
+  institutional: ['Inst. service', 'Committees and designations · section VI'],
+  extension: ['Ext.', 'Extension activities and projects · section VII'],
+};
+const kbs = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+function FileSlot({ label, file, onPick, missing }) {
+  const [err, setErr] = useState('');
+  function pick(e) {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    const m = validateFile(f);
+    setErr(m);
+    if (!m) onPick({ name: f.name, size: f.size });
+  }
+  return (
+    <div className="cfp-field">
+      {label && <p className="cfp-label">{label}</p>}
+      <div className={`cfp-file${missing && !file ? ' missing' : ''}`}>
+        <span className="cfp-file-name">{file ? <>📄 {file.name} · {kbs(file.size)}</> : <span className="muted">⬆ No file chosen</span>}</span>
+        {file && <Badge tone="green">✓ Uploaded</Badge>}
+        <label className="btn btn-secondary btn-sm">{file ? 'Replace' : 'Upload file'}<input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden onChange={pick} aria-label={label || 'Upload file'} /></label>
+      </div>
+      {err && <p className="small error-text">{err}</p>}
+    </div>
+  );
+}
+
+// "Credential N" form inside a criterion: Upload new or Reuse approved (TER can't be reused).
+function NewCredential({ k, n, types, taken, onSave, onCancel }) {
+  const canReuse = k !== 'teaching';
+  const pool = PAST_EVALUATION.items.filter((x) => x.criterion === k);
+  const [mode, setMode] = useState('new');
+  const [f, setF] = useState({ type: '', title: '', date: '', file: null, pages: '' });
+  const [pick, setPick] = useState('');
+  const [q, setQ] = useState('');
+  const [errs, setErrs] = useState({});
+  const t = types[Number(f.type)];
+  function save() {
+    const er = {};
+    if (mode === 'reuse') {
+      if (!pick) er.pick = 'Choose an approved credential.';
+    } else {
+      if (f.type === '') er.type = 'Choose a type.';
+      if (!f.title.trim()) er.title = 'Enter a title for this credential.';
+      if (!f.date) er.date = 'Choose the date on the document.';
+      else if (new Date(`${f.date}T00:00:00`) > new Date()) er.date = 'The date cannot be in the future.';
+      if (!f.file) er.file = 'Upload the supporting document.';
+    }
+    setErrs(er);
+    if (Object.keys(er).length) return;
+    onSave(mode === 'reuse' ? { reuse: pool.find((x) => x.reuseId === pick) } : { criterion: k, title: f.title.trim(), type: t.label, points: t.points, date: f.date, file: f.file, pages: f.pages.trim() });
+  }
+  const shown = pool.filter((x) => x.title.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div className="cfp-opt on">
+      <div className="row-between">
+        <strong>Credential {n} *</strong>
+        {canReuse && (
+          <span className="seg" role="group" aria-label="How to add">
+            <button type="button" className={mode === 'new' ? 'on' : ''} onClick={() => setMode('new')}>Upload new</button>
+            <button type="button" className={mode === 'reuse' ? 'on' : ''} onClick={() => setMode('reuse')}>Reuse approved</button>
+          </span>
+        )}
+      </div>
+      {mode === 'new' ? (
+        <>
+          <Select label="Type of credential *" value={f.type} error={errs.type} onChange={(e) => setF({ ...f, type: e.target.value })} options={[{ value: '', label: 'Choose a type' }, ...types.map((x, j) => ({ value: String(j), label: x.label }))]} />
+          <div className="cfp-2">
+            <Input label="Title *" placeholder="As written on the document" value={f.title} error={errs.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+            <Input label="Date on the document *" type="date" value={f.date} error={errs.date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+          </div>
+          <div className="cfp-2">
+            <div>
+              <FileSlot label="Supporting documents *" file={f.file} missing={!!errs.file} onPick={(file) => { setF({ ...f, file }); setErrs({ ...errs, file: '' }); }} />
+              {errs.file && <p className="small error-text">{errs.file}</p>}
+            </div>
+            <Input label="Page / attachment no." placeholder="e.g. p. 4–5" value={f.pages} onChange={(e) => setF({ ...f, pages: e.target.value })} />
+          </div>
+          <p className="small muted">Points preview: {t ? `${fmt(t.points)} raw points for this type` : 'choose a type first'}</p>
+        </>
+      ) : (
+        <div className="stack">
+          <p className="cfp-label">Choose an approved credential *</p>
+          <input className="filter-input" style={{ width: '100%' }} type="search" placeholder="Search by title" aria-label="Search approved credentials by title" value={q} onChange={(e) => setQ(e.target.value)} />
+          <div className="cfp-pick">
+            <p className="small muted">{SECTION[k][1].split(' · ')[0]} · {shown.length} found</p>
+            {shown.length === 0 && <p className="small muted">No approved credentials for this criterion. Use Upload new instead.</p>}
+            {shown.map((x) => {
+              const used = taken.includes(x.reuseId);
+              return (
+                <label key={x.reuseId} className={`cfp-pick-row${used ? ' used' : ''}${pick === x.reuseId ? ' sel' : ''}`}>
+                  <input type="radio" name={`reuse-${k}`} checked={pick === x.reuseId} disabled={used} onChange={() => setPick(x.reuseId)} />
+                  <span className="item-main"><strong className="small">{x.title}</strong><span className="small muted block">Approved for {PAST_EVALUATION.rank} · BOR Resolution {PAST_EVALUATION.number}, {fmtDate(PAST_EVALUATION.date)} · {fmt(x.points)} raw pts</span></span>
+                  <Badge tone={used ? 'gray' : 'green'}>{used ? 'Used in another slot' : 'Confirmed'}</Badge>
+                </label>
+              );
+            })}
+            <div className="row-between"><Link className="link-plain small" to="/applicant/history">+ Add a previously approved credential</Link><Link className="link-plain small" to="/applicant/history">Open Credential History ↗</Link></div>
+          </div>
+          {errs.pick && <p className="small error-text">{errs.pick}</p>}
+          <p className="small">Uses the BOR-approved form you upload once at the bottom of this page.</p>
+          <p className="small muted">Reused credentials still need to appear on your COA.</p>
+        </div>
+      )}
+      <div className="row"><Button variant="ghost" size="sm" onClick={onCancel}>Remove</Button><Button size="sm" onClick={save}>Save credential</Button><span className="small muted">Points are computed on save</span></div>
+    </div>
+  );
+}
 
 export function Credentials() {
   const { state, actions, applicant, journey, feedback, p, credsOpen, closed, revClosed } = useMine();
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(false);
   const [draftMsg, setDraftMsg] = useState('');
-  if (!credsOpen) return <><BackLink to="/applicant/journey">My Promotion Journey</BackLink><PageHeader title="Credentials" /><LockedNotice text={p < 2 ? 'Submit your CFP requirements first.' : 'Your evaluator must record a Passed CFP outcome first. This stage opens after that.'} /></>;
+  const [adding, setAdding] = useState(null);
+  const [tried, setTried] = useState(false);
+  const [fileErr, setFileErr] = useState('');
+  if (!credsOpen) return <><p className="crumbs small"><Link to="/applicant/journey">My Promotion Journey</Link> › Credentials</p><PageHeader title="Credentials" /><LockedNotice text={p < 2 ? 'Submit your CFP requirements first.' : 'Your evaluator must record a Passed CFP outcome first. This stage opens after that.'} /></>;
   const c = state.cycle;
   const fbs = feedback.filter((x) => !x.resolved && x.itemId.startsWith('cred'));
   const isOpen = fbs.length > 0;
@@ -22,102 +140,122 @@ export function Credentials() {
   const canEdit = isOpen ? !revClosed : !journey.credsSubmitted && !closed;
   const status = lockedOut ? 'Not submitted' : isOpen ? 'For Revision' : journey.credsSubmitted ? 'Submitted' : 'Draft';
   const deadline = `${fmtDate(isOpen ? c.revisionDeadline : c.deadline)}, 5:00 PM`;
-  const hasReused = journey.credentials.some((x) => x.reused);
-  const missingBor = hasReused && !journey.borForm;
+  const reused = journey.credentials.filter((x) => x.reused);
+  const missingBor = reused.length > 0 && !journey.borForm;
   const pts = computePoints(sumRaw(journey.credentials), applicant.appliedRank, state.setup);
-  const filled = CRITERIA.filter((k) => journey.credentials.some((x) => x.criterion === k.key)).length;
+  const taken = journey.credentials.map((x) => x.reuseId).filter(Boolean);
+  const types = (k) => (state.setup.types?.[k] ?? CREDENTIAL_TYPES[k] ?? []).filter((t) => !t.retired);
+  const label = (x) => `${CRITERIA.find((k) => k.key === x.criterion)?.label}: ${x.title}`;
+
+  function saveNew(k, v) {
+    if (v.reuse) actions.reuseCredential(applicant.id, v.reuse);
+    else actions.addCredential(applicant.id, v);
+    setAdding(null);
+    setDraftMsg('');
+  }
+  function submit() {
+    setTried(true);
+    if (!journey.credentials.length || missingBor) { window.scrollTo?.(0, 0); return; }
+    setConfirm(true);
+  }
 
   return (
     <>
-      <BackLink to="/applicant/journey">My Promotion Journey</BackLink>
-      <PageHeader title="Credentials" sub={`Stage 3 of 3 · Seven ISRP criteria for ${applicant.appliedRank}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
+      <p className="crumbs small"><Link to="/applicant/journey">My Promotion Journey</Link> › Credentials</p>
+      <PageHeader title="Credentials" sub={`Stage 3 of 3 · Seven ISRP criteria · ${applicant.rank} applying for ${applicant.appliedRank}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
       <StageBar items={[['COA', 'Accepted'], ['CFP requirements', 'Accepted'], ['Credentials', lockedOut ? 'Closed' : isOpen ? 'For revision' : journey.credsSubmitted ? 'Submitted' : 'In progress']]} current={2} />
       {lockedOut ? (
         <Banner tone="error" title={isOpen ? 'Revision closed' : 'Submission closed'}>The deadline was {deadline}. Late submissions are not accepted. Contact HRMD if you believe this is an error.</Banner>
+      ) : tried && missingBor ? (
+        <Banner tone="error" title="Your credentials were not submitted. The BOR-approved form is missing.">{reused.map(label).join(', ')} {reused.length > 1 ? 'are' : 'is'} set to Reuse approved. Upload the BOR-approved form for BOR Resolution {PAST_EVALUATION.number} at the bottom of this page, then submit again.</Banner>
+      ) : tried && !journey.credentials.length ? (
+        <Banner tone="error" title="Your credentials were not submitted.">Add at least one credential, then submit again.</Banner>
       ) : draftMsg ? (
         <Banner tone="success" title={`Draft saved at ${draftMsg}`}>Your draft is not submitted yet. Submit your credentials before {deadline}.</Banner>
       ) : isOpen ? (
-        <Banner tone="warn" title={`Revision requested by ${fbs[0].from} on ${fbs[0].at}`}>Fix the credential{fbs.length > 1 ? 's' : ''} marked below and resubmit by {deadline}.</Banner>
+        <Banner tone="warn" title={`Revision requested by ${fbs[0].from} on ${fbs[0].at}`}>Fix the {fbs.length} credential{fbs.length > 1 ? 's' : ''} marked below and resubmit by {deadline}. Points are recomputed when you resubmit.</Banner>
       ) : journey.credsSubmitted ? (
         <Banner tone="success" title="Credentials submitted">Your evaluator is reviewing them. You cannot add or remove credentials now.</Banner>
+      ) : journey.credentials.length ? (
+        <Banner title={`Credentials are open until ${deadline}.`}>Check your credentials, then submit. Points are computed by the system and can&apos;t be edited.</Banner>
       ) : (
-        <Banner title={`CFP requirements accepted. Credentials are open until ${deadline}.`}>Points are computed by the system each time you save or submit, using HRMD&apos;s Rank/Credential Setup. The layout follows CAPP Form 2 (summary) and Form 3 (evaluation details).</Banner>
+        <Banner title={`CFP requirements accepted. Credentials are open until ${deadline}.`}>Add your credentials under each criterion. For each one, upload a new credential or reuse one the BOR already approved. Points are computed by the system when you save.</Banner>
       )}
-      <div className="journey">
-        <Card title="Summary of points earned">
-          <p className="small muted">CAPP Form 2 · read-only</p>
-          <div className="table-wrap"><table>
-            <thead><tr><th></th><th>Evaluation criteria</th><th className="num">Total raw points</th><th className="num">Weight</th><th className="num">Weighted points</th></tr></thead>
-            <tbody>
-              {pts.rows.map((r, i) => <tr key={r.key}><td>{ROMAN[i]}.</td><td>{r.label}</td><td className="num">{fmt(r.raw)}</td><td className="num">{r.weight}</td><td className="num">{fmt(r.weighted)}</td></tr>)}
-              <tr><td></td><td colSpan="3">Sub-total</td><td className="num">{fmt(pts.subtotal)}</td></tr>
-              <tr><td></td><td colSpan="3">Add (base points)</td><td className="num">{fmt(pts.base)}</td></tr>
-              <tr className="total"><td></td><td colSpan="3">TOTAL</td><td className="num">{fmt(pts.total)}</td></tr>
-            </tbody>
-          </table></div>
-        </Card>
-        <aside className="stack">
-          <Card title="Your projected points">
-            <p className="rank-big">{Math.round(pts.total)}</p>
-            <p className="small muted">points ({fmt(pts.total)}, rounded) · applying for {applicant.appliedRank}</p>
-            <p className="small muted">A projection only. The CAPP recommends the rank, and it is final after the BOR decision.</p>
-          </Card>
-          <Card title={isOpen ? 'Resubmission' : 'Submission'}>
-            <KV items={[
-              [isOpen ? 'Revision deadline' : 'Deadline', deadline],
-              isOpen ? ['To fix', `${fbs.length} credential${fbs.length > 1 ? 's' : ''}`] : ['Sections complete', `${filled} of ${CRITERIA.length}`],
-              ['Status', <Badge key="s" tone={STATUS_TONE[status]}>{status}</Badge>],
-            ]} />
-            <div className="stack">
-              <Button disabled={!canEdit || journey.credentials.length === 0 || missingBor} onClick={() => setConfirm(true)}>{isOpen ? 'Resubmit credentials' : 'Submit credentials'}</Button>
-              {!journey.credsSubmitted && <Button variant="secondary" disabled={!canEdit} onClick={() => { actions.saveDraft(applicant.id); setDraftMsg(stamp()); }}>Save draft</Button>}
+      {fileErr && <Banner tone="error">{fileErr}</Banner>}
+
+      <section className="card cred-total">
+        <div>
+          <div className="chips">{CRITERIA.map((k, i) => <span key={k.key} className="chip">{ROMAN[i]}. {SECTION[k.key][0]} {fmt(pts.rows[i].weighted)}</span>)}</div>
+        </div>
+        <div className="cred-total-nums">
+          <div><p className="small muted">Total so far</p><strong className="rank-big">{fmt(pts.total)}</strong></div>
+          <div><p className="small muted">Projected rank</p><strong>{projectedRank(pts.total, state.setup)}</strong></div>
+        </div>
+      </section>
+
+      {CRITERIA.map((k, i) => {
+        const items = journey.credentials.filter((x) => x.criterion === k.key);
+        return (
+          <section key={k.key} className="card cfp-row">
+            <span className="cfp-num">{ROMAN[i]}</span>
+            <div className="cfp-body">
+              <div className="row-between">
+                <div><strong>{k.label}</strong><p className="small muted">{SECTION[k.key][1]}</p></div>
+                <span className="small muted">weighted pts <strong>{fmt(pts.rows[i].weighted)}</strong></span>
+              </div>
+              {items.length === 0 && adding !== k.key && <p className="small muted">No credentials added yet.</p>}
+              {items.map((it) => {
+                const fb = noteOf(it.id);
+                return (
+                  <div key={it.id} className={`cred-item${fb ? ' doc-fix' : ''}`}>
+                    <div className="row-between">
+                      <strong className="small">{it.reused ? it.title : `${it.type}: ${it.title}`}</strong>
+                      <span className="row">
+                        <Badge tone={fb ? 'yellow' : it.reused ? 'blue' : 'green'}>{fb ? 'Needs correction' : it.reused ? 'Reused' : 'Uploaded'}</Badge>
+                        <strong className="small">{fmt(it.points)}</strong>
+                        {canEdit && !isOpen && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}
+                        {canEdit && fb && !it.reused && (
+                          <label className="btn btn-secondary btn-sm">Replace file<input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; const m = validateFile(file); setFileErr(m); if (!m) actions.replaceCredentialFile(applicant.id, it.id, { name: file.name, size: file.size }); }} /></label>
+                        )}
+                      </span>
+                    </div>
+                    <p className="small muted">{it.reused ? `Reused · approved for ${PAST_EVALUATION.rank}, BOR Resolution ${PAST_EVALUATION.number}, ${fmtDate(PAST_EVALUATION.date)}` : [fmtDate(it.date), it.file?.name, it.pages].filter(Boolean).join(' · ')}</p>
+                    {fb && <div className="cfp-note"><strong className="small">Needs correction · {fb.from}, {fb.at}</strong><p className="small">&quot;{fb.note}&quot;</p></div>}
+                  </div>
+                );
+              })}
+              {adding === k.key && <NewCredential k={k.key} n={items.length + 1} types={types(k.key)} taken={taken} onSave={(v) => saveNew(k.key, v)} onCancel={() => setAdding(null)} />}
+              {k.key === 'teaching' && <p className="small muted">TER is rated every semester, so it can&apos;t be reused.</p>}
+              {canEdit && !isOpen && adding !== k.key && <button type="button" className="link-plain small cfp-add" disabled={types(k.key).length === 0} onClick={() => setAdding(k.key)}>+ Add credential</button>}
             </div>
-            <p className="small muted">{!canEdit ? 'Submitting is turned off.' : journey.credentials.length === 0 ? 'Add at least one credential to submit.' : missingBor ? 'Attach the BOR-approved form to submit reused credentials.' : 'A saved draft is not a submission.'}</p>
-          </Card>
-        </aside>
-      </div>
-      <Card title="Evaluation details" action={canEdit && <Button size="sm" variant="secondary" to="/applicant/credentials/reuse">Reuse previous credentials</Button>}>
-        <p className="small muted">CAPP Form 3 · one group per ISRP criterion{canEdit ? ' · add or remove credentials in each group' : ''}</p>
-        <div className="table-wrap wrap"><table className="form3">
-          <thead><tr><th>Section</th><th>Credential</th><th>Details</th><th className="num">Raw points</th><th className="num">Weight</th><th className="num">Weighted</th>{canEdit && <th></th>}</tr></thead>
-          <tbody>
-            {CRITERIA.map((k, i) => {
-              const r = pts.rows[i];
-              const items = journey.credentials.filter((x) => x.criterion === k.key);
-              return [
-                <tr key={k.key} className="group-row"><td>{ROMAN[i]}</td><td colSpan="2">{k.label.toUpperCase()}</td><td className="num">{fmt(r.raw)}</td><td className="num">{r.weight}</td><td className="num">{fmt(r.weighted)}</td>{canEdit && <td></td>}</tr>,
-                ...items.map((it) => {
-                  const fb = noteOf(it.id);
-                  return (
-                    <tr key={it.id} className={fb ? 'row-current' : ''}>
-                      <td></td>
-                      <td><strong>{it.title}</strong>{fb && <><br /><span className="small">Evaluator: &quot;{fb.note}&quot;</span></>}</td>
-                      <td className="small">{it.reused ? 'Reused from a BOR-approved evaluation' : [it.type, fmtDate(it.date)].filter(Boolean).join(' · ')}{it.file && <><br /><span className="muted">{it.file.name}</span></>}</td>
-                      <td className="num">{fmt(it.points)}</td><td></td><td></td>
-                      {canEdit && <td>{!isOpen && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}</td>}
-                    </tr>
-                  );
-                }),
-                canEdit && !isOpen && <tr key={`${k.key}-add`}><td></td><td colSpan="6"><div className="row"><Button size="sm" variant="secondary" to={`/applicant/credentials/add/${k.key}`}>Add credential</Button>{items.length === 0 && <span className="small muted">No credentials added.</span>}</div></td></tr>,
-                !canEdit && items.length === 0 && <tr key={`${k.key}-none`}><td></td><td colSpan="5" className="small muted">No credentials added.</td></tr>,
-              ];
-            })}
-            <tr className="total"><td></td><td colSpan="4">TOTAL WEIGHTED POINTS + BASE POINTS ({fmt(pts.base)})</td><td className="num">{fmt(pts.total)}</td>{canEdit && <td></td>}</tr>
-          </tbody>
-        </table></div>
-        <p className="small muted">Computed to 3 decimal places; only the grand total is rounded.</p>
-      </Card>
-      {hasReused && (
-        <Card title="BOR-approved form">
-          {journey.borForm ? (
-            <KV items={[['File', journey.borForm.file?.name], ['BOR resolution no.', journey.borForm.number], ['Date approved', fmtDate(journey.borForm.date)]]} />
-          ) : <Banner tone="error">Attach the BOR-approved form to submit reused credentials.</Banner>}
-          {canEdit && <Button variant="secondary" to="/applicant/credentials/reuse">{journey.borForm ? 'Replace BOR form' : 'Attach BOR form'}</Button>}
-        </Card>
+          </section>
+        );
+      })}
+
+      <section className={`card cfp-row${tried && missingBor ? ' doc-missing' : ''}`}>
+        <span className="cfp-num">📎</span>
+        <div className="cfp-body">
+          <div><strong>BOR-approved form{reused.length ? ' *' : ''}</strong><p className="small muted">Upload it once: one file covers every credential you reuse from that evaluation, across all criteria.</p></div>
+          {reused.length === 0 ? <p className="small muted">Not needed yet. This appears once any credential is set to Reuse approved.</p> : (
+            <>
+              {canEdit ? <FileSlot file={journey.borForm?.file} missing={tried && missingBor} onPick={(file) => actions.setBorForm(applicant.id, { file, number: PAST_EVALUATION.number, date: PAST_EVALUATION.date })} /> : <p className="small">📄 {journey.borForm?.file?.name || 'Not uploaded'}</p>}
+              {tried && missingBor && <p className="small error-text">Form missing. Upload the BOR-approved form for BOR Resolution {PAST_EVALUATION.number} to reuse {reused.map((x) => x.title).join(', ')}.</p>}
+              <p className="small muted">{journey.borForm ? 'Covers' : 'Reuse approved is on for'}: {reused.map(label).join(', ')}</p>
+            </>
+          )}
+        </div>
+      </section>
+
+      {!lockedOut && canEdit && (
+        <div className="row cfp-actions">
+          {!isOpen && <Button variant="secondary" onClick={() => { actions.saveDraft(applicant.id); setDraftMsg(stamp()); }}>Save draft</Button>}
+          <Button onClick={submit}>{isOpen ? 'Resubmit credentials' : 'Submit credentials'}</Button>
+          <span className="small muted">{isOpen ? 'Only the items marked Needs correction can be changed. Your resubmission is logged.' : 'A saved draft is not a submission. * Required'}</span>
+        </div>
       )}
       {confirm && (
-        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel="Submit" onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDone(isOpen ? 'resubmitted' : 'submitted'); }}>
-          Your points are computed automatically after you submit.
+        <Confirm title={isOpen ? 'Resubmit your credentials?' : 'Submit your credentials?'} confirmLabel={isOpen ? 'Resubmit' : 'Submit'} onCancel={() => setConfirm(false)} onConfirm={() => { actions.submitCredentials(applicant.id); setConfirm(false); setDraftMsg(''); setTried(false); setDone(isOpen ? 'resubmitted' : 'submitted'); }}>
+          {isOpen ? 'Your evaluator will review the updated credentials.' : 'Your points are computed automatically after you submit.'}
         </Confirm>
       )}
       {done && <Notice title={`Credentials ${done}`} onClose={() => setDone(false)}>{done === 'resubmitted' ? 'Your evaluator will review the updated credentials.' : 'Your points are computed automatically. Your evaluator will review the credentials.'}</Notice>}

@@ -234,6 +234,19 @@ function makeActions(mutate) {
         }
       });
     },
+    // A13: one reused credential at a time; the BOR-approved form is uploaded once, separately.
+    reuseCredential(applicantId, item) {
+      mutate((d) => {
+        const j = d.journeys[applicantId];
+        if (!j.credentials.some((x) => x.reuseId === item.reuseId)) j.credentials.push({ id: uid(), reused: true, ...item });
+      });
+    },
+    setBorForm(applicantId, borForm) {
+      mutate((d) => {
+        d.journeys[applicantId].borForm = borForm;
+        log(d, `${findApplicant(d, applicantId).name} attached the BOR-approved form (resolution ${borForm.number}) for reused credentials.`);
+      });
+    },
     saveDraft(applicantId) {
       mutate((d) => {
         d.journeys[applicantId].draftSaved = true;
