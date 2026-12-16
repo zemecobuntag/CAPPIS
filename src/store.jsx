@@ -546,6 +546,18 @@ function makeActions(mutate) {
       });
     },
     
+    // Figma C8: a new credential category with its weight for each rank. It starts in a later cycle,
+    // so applications in the current cycle keep the seven ISRP criteria.
+    addCategory({ label, code, weights }, meta) {
+      mutate((d) => {
+        const key = `cat-${uid()}`;
+        d.setup.categories = [...(d.setup.categories || []), { key, label, code, from: meta.from }];
+        d.setup.types[key] = [];
+        for (const [r, w] of Object.entries(weights)) d.setup.weights[r] = { ...d.setup.weights[r], [key]: Number(w) || 0 };
+        const shown = Object.entries(weights).map(([r, w]) => `${r} ${Number(w) || 0}`).join(' · ');
+        setupLog(d, `Category "${label}" (${code}) was added.`, { event: 'Category added', target: `${code} · ${label}`, after: `Weights: ${shown} · ${label}`, ...meta });
+      });
+    },
     saveSetup(setup) {
       mutate((d) => {
         d.setup = { ...d.setup, ...setup };
@@ -584,7 +596,7 @@ function makeActions(mutate) {
       mutate((d) => {
         if (!d.setup.types[criterion]) d.setup.types[criterion] = [];
         const list = d.setup.types[criterion];
-        const cat = CRITERIA.find((c) => c.key === criterion)?.label;
+        const cat = [...CRITERIA, ...(d.setup.categories || [])].find((c) => c.key === criterion)?.label;
         if (req.id) {
           const t = list.find((x) => x.id === req.id);
           setupLog(d, `Requirement "${t.label}" (${t.points} points) was edited to "${req.label}" (${req.points} points).`, { event: 'Point values edited', target: `${cat} › ${req.label}`, before: `${t.label} · ${t.points} points`, after: `${req.label} · ${req.points} points`, ...meta });
@@ -602,7 +614,7 @@ function makeActions(mutate) {
         const t = d.setup.types[criterion].find((x) => x.id === id);
         t.retired = retired;
         t.retiredInfo = retired ? { at: new Date().toISOString().slice(0, 10), ...meta } : null;
-        const cat = CRITERIA.find((c) => c.key === criterion)?.label;
+        const cat = [...CRITERIA, ...(d.setup.categories || [])].find((c) => c.key === criterion)?.label;
         setupLog(d, `Requirement "${t.label}" was ${retired ? 'retired' : 'restored'}.`, { event: retired ? 'Requirement retired' : 'Requirement restored', target: `${cat} › ${t.label}`, ...meta });
       });
     },

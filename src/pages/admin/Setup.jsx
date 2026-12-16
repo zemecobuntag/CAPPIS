@@ -64,7 +64,7 @@ function Docs({ list, setList }) {
 // Figma E01–E13: edit or add one requirement of a category.
 function EditRequirement({ criterion, t, onDone, onCancel }) {
   const { state, actions } = useStore();
-  const cat = CRITERIA.find((c) => c.key === criterion);
+  const cat = [...CRITERIA, ...(state.setup.categories || [])].find((c) => c.key === criterion);
   const [f, setF] = useState({ label: t?.label || '', points: t ? String(t.points) : '', docs: t?.docs || [] });
   const [meta, setMeta] = useState({ reason: '', from: cycles(state.cycle.ay)[0], ref: '' });
   const [errs, setErrs] = useState({});
@@ -132,7 +132,7 @@ function Category({ criterion, onBack }) {
   const [edit, setEdit] = useState(null);
   const [retire, setRetire] = useState(null);
   const [done, setDone] = useState(null);
-  const cat = CRITERIA.find((c) => c.key === criterion);
+  const cat = [...CRITERIA, ...(state.setup.categories || [])].find((c) => c.key === criterion);
   const list = state.setup.types[criterion] || [];
   const active = list.filter((t) => !t.retired);
   const retired = list.filter((t) => t.retired);
@@ -174,12 +174,12 @@ function Categories({ onOpen }) {
     <>
       <div className="table-wrap soft wrap"><table>
         <thead><tr><th>Category</th><th className="num">Weight · Associate Professor</th><th>Requirements</th><th></th></tr></thead>
-        <tbody>{CRITERIA.map((c) => {
+        <tbody>{[...CRITERIA, ...(state.setup.categories || [])].map((c) => {
           const n = (state.setup.types[c.key] || []).filter((t) => !t.retired).length;
           return (
             <tr key={c.key}>
-              <td><strong>{c.label}</strong><br /><button type="button" className="link-plain small cfp-add" onClick={() => setAllW(c)}>View weights for all ranks</button></td>
-              <td className="num">{state.setup.weights['Associate Professor'][c.key]}</td>
+              <td><strong>{c.label}</strong>{c.from && <> <Badge tone="blue">{c.code} · from {c.from.replace(' promotion cycle', '')}</Badge></>}<br /><button type="button" className="link-plain small cfp-add" onClick={() => setAllW(c)}>View weights for all ranks</button></td>
+              <td className="num">{state.setup.weights['Associate Professor'][c.key] ?? 0}</td>
               <td>{n} requirement{n === 1 ? '' : 's'}</td>
               <td><Button size="sm" variant="secondary" onClick={() => onOpen(c.key)}>Open</Button></td>
             </tr>
@@ -287,6 +287,74 @@ function Eligibility() {
   );
 }
 
+// Figma C8: add a credential category (name, weight by rank, reason).
+function AddCategory({ onBack }) {
+  const { state, actions } = useStore();
+  const [name, setName] = useState('');
+  const [w, setW] = useState({});
+  const later = cycles(state.cycle.ay).slice(1);
+  const [meta, setMeta] = useState({ reason: '', from: later[0], ref: '' });
+  const [errs, setErrs] = useState({});
+  const [ask, setAsk] = useState(false);
+  const [done, setDone] = useState('');
+  const n = CRITERIA.length + (state.setup.categories || []).length;
+  const code = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][n] || String(n + 1);
+  const taken = [...CRITERIA, ...(state.setup.categories || [])].some((c) => c.label.toLowerCase() === name.trim().toLowerCase());
+  function check() {
+    const er = {};
+    if (!name.trim()) er.name = 'Enter the category name.';
+    else if (taken) er.name = 'A category with this name already exists.';
+    for (const r of WEIGHTED_RANKS) if (w[r] && !(Number(w[r]) >= 0 && Number(w[r]) <= 1)) er[r] = 'Use a weight from 0 to 1.';
+    if (!meta.reason.trim()) er.reason = 'Enter a reason for adding.';
+    setErrs(er);
+    if (!Object.keys(er).length) setAsk(true);
+  }
+  function save() {
+    actions.addCategory({ label: name.trim(), code, weights: Object.fromEntries(WEIGHTED_RANKS.map((r) => [r, w[r] || 0])) }, { reason: meta.reason.trim(), from: meta.from, ref: meta.ref.trim() });
+    setAsk(false);
+    setDone(code);
+  }
+  return (
+    <>
+      <button type="button" className="link-plain small cfp-add" onClick={onBack}>‹ Rank &amp; Points Setup</button>
+      <h1 className="ev-title">Add category</h1>
+      <p className="small muted">New credential category</p>
+      <div className="cycle-grid">
+        <Card>
+          <div className="banner banner-warn small">This changes total points for every applicant from the chosen cycle.</div>
+          <h2 className="h-title">Category</h2>
+          <div className="form-grid">
+            <Input label="Category name" placeholder="e.g. Professional growth" value={name} error={errs.name} onChange={(e) => { setName(e.target.value); setErrs({ ...errs, name: '' }); }} />
+            <Input label="Form code" value={`${code} (next)`} disabled />
+          </div>
+          <p className="small muted">Each requirement you add later chooses its own calculation method.</p>
+          <h2 className="h-title">Weight by rank</h2>
+          <p className="small muted">A rank left at 0 earns nothing from this category. Instructor and Assistant Professor have no weights.</p>
+          {WEIGHTED_RANKS.map((r) => (
+            <div key={r} className="row-between">
+              <span>{r}</span>
+              <span><input className="filter-input" style={{ width: 160 }} inputMode="decimal" aria-label={`${r} weight`} placeholder="0.0" value={w[r] || ''} onChange={(e) => { setW({ ...w, [r]: e.target.value }); setErrs({ ...errs, [r]: '' }); }} />{errs[r] && <span className="small error-text"><br />{errs[r]}</span>}</span>
+            </div>
+          ))}
+          <p className="banner banner-info small">After saving, you can add requirements to this category.</p>
+        </Card>
+        <Card title="Save this change">
+          <p className="small muted">A short reason is needed so the change can be explained later.</p>
+          <Textarea label="Reason for adding *" placeholder="Why is this being added?" value={meta.reason} error={errs.reason} onChange={(e) => { setMeta({ ...meta, reason: e.target.value }); setErrs({ ...errs, reason: '' }); }} />
+          <Select label="Takes effect from" value={meta.from} onChange={(e) => setMeta({ ...meta, from: e.target.value })} options={later} hint="Applications already in review keep the rules they started with." />
+          <Input label="Reference (optional)" placeholder="e.g. BOR Res. No. ___" value={meta.ref} onChange={(e) => setMeta({ ...meta, ref: e.target.value })} />
+          <div className="row"><Button variant="secondary" onClick={onBack}>Cancel</Button><Button disabled={!name.trim() || !meta.reason.trim()} onClick={check}>Add category</Button></div>
+          <p className="small muted">Adding records the new category and its weights in the Security Log automatically.</p>
+        </Card>
+      </div>
+      {ask && <Modal title="Add this category?" onClose={() => setAsk(false)} actions={<><Button variant="secondary" onClick={() => setAsk(false)}>Cancel</Button><Button onClick={save}>Add category</Button></>}>
+        <p className="small"><strong>{code} · {name.trim()}</strong> starts in the {meta.from}. Applications already in review keep the rules they started with.</p>
+      </Modal>}
+      {done && <Notice title="Category added" label="Done" onClose={onBack}>{name.trim()} was added as {done}. Open it to add requirements. The change is recorded in the Security Log.</Notice>}
+    </>
+  );
+}
+
 export function Setup() {
   const { state } = useStore();
   const [tab, setTab] = useState('cat');
@@ -296,10 +364,11 @@ export function Setup() {
   const pending = later.filter((x) => x.detail.from === next).length;
   const [cat, setCat] = useState(null);
   const tabs = [{ value: 'cat', label: 'Credential categories' }, { value: 'elig', label: 'Eligibility requirements' }, { value: 'rank', label: 'Rank tables' }];
+  if (tab === 'cat' && cat === 'new') return <AddCategory onBack={() => setCat(null)} />;
   if (tab === 'cat' && cat) return <Category criterion={cat} onBack={() => setCat(null)} />;
   return (
     <>
-      <p className="muted">Scoring rules, eligibility requirements and rank tables.</p>
+      <div className="row-between"><p className="muted">Scoring rules, eligibility requirements and rank tables.</p>{tab === 'cat' && <Button onClick={() => setCat('new')}>Add category</Button>}</div>
       {pending > 0 && <div className="banner banner-info row-between"><span><strong>{pending} change{pending > 1 ? 's' : ''}</strong> take{pending > 1 ? '' : 's'} effect in the {next}.</span><Link className="link-plain" to="/admin/security">View in Security Log ›</Link></div>}
       <div className="tabs-line" role="tablist">
         {tabs.map((t) => <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} className={tab === t.value ? 'active' : ''} onClick={() => { setTab(t.value); setCat(null); }}>{t.label}</button>)}
