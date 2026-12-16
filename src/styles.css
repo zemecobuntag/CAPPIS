@@ -223,7 +223,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
   .auth-hero h2 { color: #fff; font-size: 32px; }
   .auth-hero p { opacity: 0.85; max-width: 440px; }
   .auth-hero .logo { width: 56px; height: 56px; font-size: 28px; }
-  .auth-hero .pill { align-self: flex-start; background: var(--yellow); color: var(--blue900); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 13px; }
+  .auth-hero .pill { align-self: flex-start; background: var(--yellow); color: var(--blue900); border-radius: 999px; padding: 4px 14px; font-weight: 600; font-size: 13px; border: 0; }
 }
 .pw-note { font-size: 13px; color: var(--g500); }
 
