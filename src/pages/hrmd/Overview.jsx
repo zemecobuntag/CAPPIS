@@ -54,7 +54,7 @@ export function Monitor() {
       </div>
       {loading ? <Skeleton rows={4} /> : (
         <div className="table-wrap"><table>
-          <thead><tr><th>Applicant</th><th>Department</th><th>Stage</th><th>Status</th><th>Evaluator</th></tr></thead>
+          <thead><tr><th>Applicant</th><th>College</th><th>Stage</th><th>Status</th><th>Evaluator</th></tr></thead>
           <tbody>{a.map((x) => <tr key={x.id}><td>{x.name}</td><td>{x.college}</td><td>{STAGES[x.progress]}</td><td><Badge tone={x.progress >= 4 ? 'green' : x.progress >= 2 ? 'blue' : 'gray'}>{statusOf(x, state)}</Badge></td><td>{evName(state, x.evaluatorId)}</td></tr>)}</tbody>
         </table></div>
       )}

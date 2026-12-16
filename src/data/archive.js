@@ -50,7 +50,7 @@ const NAMES = [
   'H. Sabandal', 'I. Tabanao', 'W. Ugdang', 'Y. Villamor', 'Z. Wenceslao', 'B. Yap', 'D. Zamora', 'Q. Alcala',
   'U. Borja', 'X. Cuenca', 'C. Dela Cruz', 'J. Enriquez', 'R. Fuentes', 'M. Galarrita',
 ];
-const COLLEGES = ['Department of Biology', 'Department of Chemistry', 'Department of Mathematics', 'Department of Marine Science', 'Department of Information Technology', 'Department of Physics'];
+const COLLEGES = ['College of Environment and Life Sciences', 'College of Education and Social Sciences', 'College of Fisheries and Marine Science', 'College of Business and Allied Sciences'];
 const RANKS = ['Assistant Professor', 'Associate Professor', 'Professor'];
 const EVALUATORS = ['J. Reyes', 'K. Aquino', 'S. Navarro', 'B. Tan'];
 // Day each sample cycle was closed, by quarter.

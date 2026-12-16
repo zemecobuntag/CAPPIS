@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { rankOf, appliedOf } from '../../data/mock.js';
 import { Link, useParams } from 'react-router-dom';
 import { BackLink, Badge, Banner, Button, Card, Confirm, Empty, FilePicker, KV, Modal, Notice, PageHeader, Select, Input, validateFile } from '../../components/ui.jsx';
 import { fmtDate, stamp } from '../../lib/format.js';
@@ -42,12 +43,15 @@ function FileSlot({ label, file, onPick, missing }) {
 }
 
 // "Credential N" form inside a criterion: Upload new or Reuse approved (TER can't be reused).
-function NewCredential({ k, n, types, taken, onSave, onCancel }) {
+function NewCredential({ k, n, types, taken, onSave, onCancel, initial, onRemove }) {
   const canReuse = k !== 'teaching';
   const pool = PAST_EVALUATION.items.filter((x) => x.criterion === k);
-  const [mode, setMode] = useState('new');
-  const [f, setF] = useState({ type: '', title: '', date: '', file: null, pages: '' });
-  const [pick, setPick] = useState('');
+  const typeIndex = initial && !initial.reused ? types.findIndex((x) => x.label === initial.type) : -1;
+  const [mode, setMode] = useState(initial?.reused ? 'reuse' : 'new');
+  const [f, setF] = useState(initial && !initial.reused
+    ? { type: typeIndex >= 0 ? String(typeIndex) : '', title: initial.title || '', date: initial.date || '', file: initial.file || null, pages: initial.pages || '' }
+    : { type: '', title: '', date: '', file: null, pages: '' });
+  const [pick, setPick] = useState(initial?.reuseId || '');
   const [q, setQ] = useState('');
   const [errs, setErrs] = useState({});
   const t = types[Number(f.type)];
@@ -118,7 +122,7 @@ function NewCredential({ k, n, types, taken, onSave, onCancel }) {
           <p className="small muted">Reused credentials still need to appear on your COA.</p>
         </div>
       )}
-      <div className="row"><Button variant="ghost" size="sm" onClick={onCancel}>Remove</Button><Button size="sm" onClick={save}>Save credential</Button><span className="small muted">Points are computed on save</span></div>
+      <div className="row">{initial && <Button variant="ghost" size="sm" onClick={onCancel}>Cancel</Button>}<Button variant="ghost" size="sm" onClick={onRemove || onCancel}>Remove</Button><Button size="sm" onClick={save}>Save credential</Button><span className="small muted">Points are computed on save</span></div>
     </div>
   );
 }
@@ -129,6 +133,7 @@ export function Credentials() {
   const [done, setDone] = useState(false);
   const [draftMsg, setDraftMsg] = useState('');
   const [adding, setAdding] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [tried, setTried] = useState(false);
   const [fileErr, setFileErr] = useState('');
   if (!credsOpen) return <><p className="crumbs small"><Link to="/applicant/journey">My Promotion Journey</Link> › Credentials</p><PageHeader title="Credentials" /><LockedNotice text={p < 2 ? 'Submit your CFP requirements first.' : 'Your evaluator must record a Passed CFP outcome first. This stage opens after that.'} /></>;
@@ -148,9 +153,12 @@ export function Credentials() {
   const label = (x) => `${CRITERIA.find((k) => k.key === x.criterion)?.label}: ${x.title}`;
 
   function saveNew(k, v) {
+    // Editing replaces the old entry (Figma "Edit"); the order of credentials is not meaningful.
+    if (editing) actions.removeCredential(applicant.id, editing);
     if (v.reuse) actions.reuseCredential(applicant.id, v.reuse);
     else actions.addCredential(applicant.id, v);
     setAdding(null);
+    setEditing(null);
     setDraftMsg('');
   }
   function submit() {
@@ -162,7 +170,7 @@ export function Credentials() {
   return (
     <>
       <p className="crumbs small"><Link to="/applicant/journey">My Promotion Journey</Link> › Credentials</p>
-      <PageHeader title="Credentials" sub={`Stage 3 of 3 · Seven ISRP criteria · ${applicant.rank} applying for ${applicant.appliedRank}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
+      <PageHeader title="Credentials" sub={`Stage 3 of 3 · Seven ISRP criteria · ${rankOf(applicant)} applying for ${appliedOf(applicant)}`} actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
       <StageBar items={[['COA', 'Accepted'], ['CFP requirements', 'Accepted'], ['Credentials', lockedOut ? 'Closed' : isOpen ? 'For revision' : journey.credsSubmitted ? 'Submitted' : 'In progress']]} current={2} />
       {lockedOut ? (
         <Banner tone="error" title={isOpen ? 'Revision closed' : 'Submission closed'}>The deadline was {deadline}. Late submissions are not accepted. Contact HRMD if you believe this is an error.</Banner>
@@ -204,6 +212,7 @@ export function Credentials() {
               {items.length === 0 && adding !== k.key && <p className="small muted">No credentials added yet.</p>}
               {items.map((it) => {
                 const fb = noteOf(it.id);
+                if (editing === it.id) return <NewCredential key={it.id} k={k.key} n={items.indexOf(it) + 1} initial={it} types={types(k.key)} taken={taken.filter((x) => x !== it.reuseId)} onSave={(v) => saveNew(k.key, v)} onCancel={() => setEditing(null)} onRemove={() => { actions.removeCredential(applicant.id, it.id); setEditing(null); }} />;
                 return (
                   <div key={it.id} className={`cred-item${fb ? ' doc-fix' : ''}`}>
                     <div className="row-between">
@@ -211,7 +220,7 @@ export function Credentials() {
                       <span className="row">
                         <Badge tone={fb ? 'yellow' : it.reused ? 'blue' : 'green'}>{fb ? 'Needs correction' : it.reused ? 'Reused' : 'Uploaded'}</Badge>
                         <strong className="small">{fmt(it.points)}</strong>
-                        {canEdit && !isOpen && <Button size="sm" variant="ghost" aria-label={`Remove ${it.title}`} onClick={() => actions.removeCredential(applicant.id, it.id)}>Remove</Button>}
+                        {canEdit && !isOpen && <Button size="sm" variant="ghost" aria-label={`Edit ${it.title}`} onClick={() => { setAdding(null); setEditing(it.id); }}>Edit</Button>}
                         {canEdit && fb && !it.reused && (
                           <label className="btn btn-secondary btn-sm">Replace file<input type="file" accept=".pdf,.jpg,.jpeg,.png" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; const m = validateFile(file); setFileErr(m); if (!m) actions.replaceCredentialFile(applicant.id, it.id, { name: file.name, size: file.size }); }} /></label>
                         )}
@@ -224,7 +233,7 @@ export function Credentials() {
               })}
               {adding === k.key && <NewCredential k={k.key} n={items.length + 1} types={types(k.key)} taken={taken} onSave={(v) => saveNew(k.key, v)} onCancel={() => setAdding(null)} />}
               {k.key === 'teaching' && <p className="small muted">TER is rated every semester, so it can&apos;t be reused.</p>}
-              {canEdit && !isOpen && adding !== k.key && <Button size="sm" variant="secondary" className="cred-add" disabled={types(k.key).length === 0} onClick={() => setAdding(k.key)}>+ Add credential</Button>}
+              {canEdit && !isOpen && adding !== k.key && <Button size="sm" variant="secondary" className="cred-add" disabled={types(k.key).length === 0} onClick={() => { setEditing(null); setAdding(k.key); }}>+ Add credential</Button>}
             </div>
           </section>
         );

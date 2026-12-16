@@ -4,11 +4,11 @@ import { downloadCsv, fmtDate, isPast } from '../../lib/format.js';
 import { Icon } from '../../components/icons.jsx';
 import { useMine, PAST_EVALUATION } from './shared.jsx';
 import { BOR, DELIB } from '../../data/outcomes.js';
-import { statusOf } from '../../data/mock.js';
+import { statusOf, rankOf, appliedOf } from '../../data/mock.js';
 import { CRITERIA, computePoints, fmt, sumRaw } from '../../lib/points.js';
 
 // A20/A21 · Final revisions after deliberation. HRMD writes one revision per line.
-const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T23:59:59`) - new Date()) / 86400000));
+const daysLeft = (iso) => Math.max(0, Math.ceil((new Date(`${iso}T17:00:00`) - new Date()) / 86400000));
 
 export function Revisions() {
   const { state, actions, applicant, journey } = useMine();
@@ -138,7 +138,7 @@ export function Outcome() {
       ) : (
         <>
           {b ? (
-            <Banner tone={approved ? 'success' : 'error'} title={approved ? `Congratulations. The Board of Regents approved your promotion to ${applicant.appliedRank}.` : `The Board of Regents did not approve your promotion to ${applicant.appliedRank}.`}>
+            <Banner tone={approved ? 'success' : 'error'} title={approved ? `Congratulations. The Board of Regents approved your promotion to ${appliedOf(applicant)}.` : `The Board of Regents did not approve your promotion to ${applicant.appliedRank}.`}>
               BOR Resolution {b.number} · {approved ? 'Approved' : 'Decided'} {fmtDate(b.date)}.{b.note ? ` ${b.note}` : ''}
             </Banner>
           ) : (
@@ -161,9 +161,9 @@ export function Outcome() {
             </Card>
             <aside className="stack">
               <Card title={approved ? 'Your new rank' : 'Rank applied for'}>
-                <p className="rank-big">{applicant.appliedRank}</p>
+                <p className="rank-big">{appliedOf(applicant)}</p>
                 <KV items={[
-                  ['Previous rank', applicant.rank],
+                  ['Previous rank', rankOf(applicant)],
                   ['Points', String(Math.round(total))],
                   ['CAPP deliberation', d.outcome],
                   ...(b ? [['BOR resolution', b.number], ['Resolution date', fmtDate(b.date)]] : []),

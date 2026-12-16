@@ -1,5 +1,5 @@
 import { Badge, Banner, Button, Card, Empty, KV, PageHeader } from '../../components/ui.jsx';
-import { statusOf } from '../../data/mock.js';
+import { statusOf, rankOf, appliedOf } from '../../data/mock.js';
 import { fmtDate } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
@@ -39,7 +39,7 @@ export function Status() {
     <>
       <PageHeader title="Application status" sub={`Track where your application is in the ${c.ay} cycle`} actions={<Badge tone="blue">{status}</Badge>} />
       <Card title="Application status">
-        <p className="small muted">{c.ay} · {applicant.appliedRank}</p>
+        <p className="small muted">{c.ay} · {rankOf(applicant)} → {appliedOf(applicant)}</p>
         <ol className="timeline timeline-6">
           {FLOW.map((label, i) => (
             <li key={label} className={i < at ? 'done' : i === at ? 'current' : ''}>

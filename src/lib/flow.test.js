@@ -1,18 +1,20 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { isPast } from './format.js';
 import { cfpCleared, statusOf } from '../data/mock.js';
 import { DEFAULT_SETUP } from './points.js';
 
 describe('deadlines', () => {
-  it('treats the whole deadline day as open', () => {
-    const d = new Date();
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    expect(isPast(today)).toBe(false);
+  it('closes at 5:00 PM on the deadline day, as shown on screen', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 15, 16, 59));
+    expect(isPast('2026-12-15')).toBe(false);
+    vi.setSystemTime(new Date(2026, 11, 15, 17, 1));
+    expect(isPast('2026-12-15')).toBe(true);
+    vi.useRealTimers();
     expect(isPast('2020-01-01')).toBe(true);
     expect(isPast('')).toBe(false);
   });
 });
-
 describe('CFP screening gate', () => {
   it('opens credentials only after the evaluator clears the CFP', () => {
     expect(cfpCleared({ progress: 2 })).toBe(false);
