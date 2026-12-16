@@ -44,7 +44,7 @@ const ROLE_WORD = { admin: 'System Admin', hrmd: 'HRMD', evaluator: 'CAPP Evalua
 const newJourney = () => ({ coa: null, cfp: null, credentials: [], credsSubmitted: false, draftSaved: false, revisionFile: null, coaDraft: null, cfpDraft: null, borForm: null });
 // Setup changes go to both logs (SRS: Retire/Edit are recorded in the System/Security Log and the Process Activity Log).
 const setupLog = (d, text, detail) => {
-  d.activity.unshift({ id: uid(), at: stamp(), text });
+  d.activity.unshift({ id: uid(), at: stamp(), text, ay: d.cycle.ay });
   d.activity = d.activity.slice(0, 100);
   d.security.unshift({ id: uid(), at: stamp(), text, ...(detail ? { detail } : {}) });
   d.security = d.security.slice(0, 100);
@@ -61,7 +61,7 @@ const sendFlagged = (d, applicantId, items, from) => {
   }
 };
 const log = (d, text) => {
-  d.activity.unshift({ id: uid(), at: stamp(), text });
+  d.activity.unshift({ id: uid(), at: stamp(), text, ay: d.cycle.ay });
   d.activity = d.activity.slice(0, 100);
 };
 const secLog = (d, text) => {
