@@ -473,4 +473,8 @@ input[type='checkbox'], input[type='radio'] { width: 18px; height: 18px; min-hei
 .date-time { display: grid; grid-template-columns: 1fr 140px; gap: 12px; align-items: start; }
 .pre-line { white-space: pre-line; }
 .stack-sm .btn { white-space: nowrap; }
-.form input:disabled { background: var(--g100); color: var(--g700); cursor: not-allowed; }
+.form input:disabled { background: var(--g100); color: var(--g700); cursor: not-allowed; }.change-box { padding: 14px 16px; border-radius: 10px; background: var(--g100); border: 1px solid var(--g300); }
+.change-box.after { background: var(--green100); border-color: #a9d8b8; }
+.change-box p { margin: 0; }
+.change-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--g700); }
+.change-big { font-size: 20px; font-weight: 700; margin: 4px 0 !important; }

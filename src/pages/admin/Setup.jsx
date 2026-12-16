@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useStore } from '../../store.jsx';
 import { Badge, Button, Card, Input, Modal, Notice, Select, Textarea } from '../../components/ui.jsx';
 import { CRITERIA, WEIGHTED_RANKS } from '../../lib/points.js';
@@ -287,13 +288,19 @@ function Eligibility() {
 }
 
 export function Setup() {
+  const { state } = useStore();
   const [tab, setTab] = useState('cat');
+  // Figma C1: setup changes saved for a later cycle.
+  const later = state.security.filter((x) => x.detail?.from && !x.detail.from.includes(state.cycle.ay));
+  const next = later[0]?.detail.from;
+  const pending = later.filter((x) => x.detail.from === next).length;
   const [cat, setCat] = useState(null);
   const tabs = [{ value: 'cat', label: 'Credential categories' }, { value: 'elig', label: 'Eligibility requirements' }, { value: 'rank', label: 'Rank tables' }];
   if (tab === 'cat' && cat) return <Category criterion={cat} onBack={() => setCat(null)} />;
   return (
     <>
       <p className="muted">Scoring rules, eligibility requirements and rank tables.</p>
+      {pending > 0 && <div className="banner banner-info row-between"><span><strong>{pending} change{pending > 1 ? 's' : ''}</strong> take{pending > 1 ? '' : 's'} effect in the {next}.</span><Link className="link-plain" to="/admin/security">View in Security Log ›</Link></div>}
       <div className="tabs-line" role="tablist">
         {tabs.map((t) => <button key={t.value} type="button" role="tab" aria-selected={tab === t.value} className={tab === t.value ? 'active' : ''} onClick={() => { setTab(t.value); setCat(null); }}>{t.label}</button>)}
       </div>
