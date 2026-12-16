@@ -46,7 +46,7 @@ export function Coa() {
 
   return (
     <>
-      <BackLink to="/applicant/journey">My Promotion Journey</BackLink>
+      <p className="crumbs small"><Link to="/applicant/journey">My Promotion Journey</Link> › COA</p>
       <PageHeader title="Certificate of Authenticity (COA)" sub="Stage 1 of 3 · Required documents depend on the rank you apply for" actions={<Badge tone={STATUS_TONE[status]}>{status}</Badge>} />
       <StageBar items={[
         ['COA', lockedOut ? 'Closed' : isOpen ? 'For revision' : journey.coa ? 'Submitted' : 'In progress'],

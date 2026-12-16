@@ -54,6 +54,8 @@ const MENUS = {
   ],
 };
 
+const APPLICANT_TITLES = { '/applicant/coa': 'COA', '/applicant/cfp': 'CFP requirements', '/applicant/credentials': 'Credentials' };
+
 export function RequireRole({ role }) {
   const { user } = useSession();
   if (!user) return <Navigate to="/login" replace />;
@@ -93,6 +95,8 @@ function Shell({ user }) {
 
   const menu = MENUS[user.role];
   const current = menu.find(([to, , end, also = []]) => to !== '#' && ( (end ? loc.pathname === to : loc.pathname.startsWith(to)) || also.some((x) => loc.pathname.startsWith(x))));
+  // Figma: only the applicant top bar has a title, named after the page (e.g. COA, CFP requirements).
+  const title = user.role === 'applicant' && (Object.entries(APPLICANT_TITLES).find(([p]) => loc.pathname.startsWith(p))?.[1] || current?.[1]);
   return (
     <div className="app">
       <header className={`topbar${user.role !== 'hrmd' ? ' topbar-light' : ''}`}>
@@ -105,7 +109,7 @@ function Shell({ user }) {
           <span className="logo">C</span>
           <span className="brand-name">CAPPIS</span>
         </div>
-        {current && <span className="topbar-title">{current[1]}</span>}
+        {title && <span className="topbar-title">{title}</span>}
         <div className="topbar-user">
           {user.role === 'applicant' && (
             <button type="button" className="icon-btn" aria-label={`Notifications, ${unread} unread`} onClick={() => nav('/applicant/notifications')}>
