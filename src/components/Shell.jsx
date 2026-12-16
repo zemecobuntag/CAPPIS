@@ -157,13 +157,12 @@ function Shell({ user }) {
         <div className="sidebar-head">
           <div className="brand">
             <span className="logo">C</span>
-            <span className="brand-name">CAPPIS</span>
+            <span className="brand-name">CAPPIS<small>{ROLE_LABEL[user.role]}</small></span>
           </div>
           <button type="button" className="icon-btn close-btn" aria-label="Close menu" onClick={() => setOpen(false)}>
             <Icon name="x" size={22} className="" />
           </button>
         </div>
-        <p className="sidebar-role">{ROLE_LABEL[user.role]}</p>
         <ul>
           {menu.map(([to, label, end, also = []], i) => (to === '#' ? (
             <li key={`s-${label}-${i}`} className="menu-section" aria-hidden="true">{label}</li>

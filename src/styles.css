@@ -74,8 +74,7 @@ a { color: var(--blue700); }
 .acct-menu .acct-out { color: var(--red); }
 .sidebar { position: fixed; z-index: 40; top: 0; bottom: 0; left: 0; width: 280px; max-width: 86vw; background: var(--blue900); color: #fff; padding: 16px 12px; transform: translateX(-100%); transition: transform 0.2s ease; display: flex; flex-direction: column; overflow-y: auto; }
 .sidebar.open { transform: none; }
-.sidebar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.sidebar-role { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--yellow); margin: 8px 8px 12px; }
+.sidebar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
 .sidebar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .sidebar-foot { margin-top: auto !important; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.18); }
 .sidebar a, .sidebar .logout { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 10px; color: #fff; text-decoration: none; font: inherit; background: none; border: 0; cursor: pointer; }
@@ -83,7 +82,7 @@ a { color: var(--blue700); }
 .sidebar a.active { background: var(--yellow); color: var(--blue900); font-weight: 600; }
 .drawer-scrim { position: fixed; inset: 0; z-index: 30; background: rgba(10, 10, 40, 0.5); }
 .main { padding: 16px; }
-.main-inner { max-width: 1040px; margin: 0 auto; display: grid; gap: 16px; }
+.main-inner { margin: 0 auto; display: grid; gap: 16px; }
 .main-inner.main-wide { max-width: none; }
 .filters { display: grid; gap: 10px; grid-template-columns: 1fr; }
 .filters .field { margin: 0; }
@@ -134,9 +133,10 @@ a { color: var(--blue700); }
 .stat-value { font-size: 28px; font-weight: 700; color: var(--blue900); line-height: 1.1; }
 .stat-label { font-size: 13px; color: var(--g700); margin-top: 2px; }
 
-.kv { margin: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.kv dt { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--g500); }
-.kv dd { margin: 2px 0 0; font-weight: 600; }
+.kv { margin: 0; display: grid; }
+.kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 6px 0; }
+.kv dt { font-size: 14px; color: var(--g700); }
+.kv dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; }
 
 .list { display: grid; gap: 10px; }
 .item { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; min-width: 0; }
@@ -158,7 +158,7 @@ label.item { cursor: pointer; }
 .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--g300); background: #fff; }
 table { border-collapse: collapse; width: 100%; font-size: 14px; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--g100); white-space: nowrap; }
-th { background: var(--g100); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--g700); }
+th { background: var(--g100); font-size: 13px; color: var(--g700); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 tr.total td { font-weight: 700; background: var(--yellow100); }
 
@@ -370,4 +370,7 @@ input.cell:disabled { background: var(--g100); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { min-height: 36px; padding: 6px 12px; border: 1px solid var(--g300); border-radius: 8px; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .chip.on { background: var(--blue900); border-color: var(--blue900); color: #fff; }
-.filter-input { width: 180px; min-height: 38px; padding: 6px 12px; font-size: 13px; }
+.filter-input { width: 180px; min-height: 38px; padding: 6px 12px; font-size: 13px; }.brand-name small { display: block; font-size: 12px; font-weight: 400; letter-spacing: 0; opacity: 0.85; }
+.doc-link { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--g300); border-radius: 10px; }
+.doc-link a { font-size: 13px; font-weight: 600; text-decoration: none; }
+.form-file { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--g100); }

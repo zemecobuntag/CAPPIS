@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { Badge, Banner, Button, Card, KV, PageHeader } from '../../components/ui.jsx';
+import { Icon } from '../../components/icons.jsx';
 import { statusOf } from '../../data/mock.js';
 import { fmtDate } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
@@ -16,7 +18,7 @@ export function Journey() {
   const stages = [
     { n: 1, title: 'COA', to: '/applicant/coa', st: status(p >= 1, true, 'coa'), lock: '',
       text: 'Certificate of Authenticity. Certify that the documents you submit this cycle are true copies.',
-      chips: ['Signed COA'], foot: '1 document' },
+      chips: ['Signed COA'], foot: p >= 1 ? '1 document' : '1 document · not uploaded yet' },
     { n: 2, title: 'CFP requirements', to: '/applicant/cfp', st: status(p >= 2, p >= 1, 'cfp'), lock: 'Opens after you submit the COA',
       text: `Qualification requirements for ${applicant.appliedRank}.`,
       chips: ['I. Permanent status', 'II. Two years of service', 'III. At least 3 units', 'IV. Route 3: TER', '1. Publication', '2. Two researches'], foot: '6 items' },
@@ -61,8 +63,8 @@ export function Journey() {
           </Card>
           <Card title="Before you start">
             <div className="list">
-              <div className="doc-row"><div className="item-main"><strong>Orientation</strong><p className="small muted">Slides and templates from HRMD</p></div><Button size="sm" variant="secondary" to="/applicant/orientation">View</Button></div>
-              <div className="doc-row"><div className="item-main"><strong>Rank credentials overview</strong><p className="small muted">Requirements and points per rank</p></div><Button size="sm" variant="secondary" to="/applicant/ranks">View</Button></div>
+              <div className="doc-link"><Icon name="book-open" className="" /><div className="item-main"><strong>Orientation</strong><p className="small muted">Slides and templates from HRMD</p><Link to="/applicant/orientation">View orientation ›</Link></div></div>
+              <div className="doc-link"><Icon name="award" className="" /><div className="item-main"><strong>Rank credentials overview</strong><p className="small muted">Requirements and points per rank</p><Link to="/applicant/ranks">View ranks and points ›</Link></div></div>
             </div>
           </Card>
           <Card title="Your target">

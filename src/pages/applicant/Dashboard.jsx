@@ -1,4 +1,4 @@
-import { Badge, Banner, Button, Card, KV, PageHeader } from '../../components/ui.jsx';
+import { Badge, Banner, Button, Card, KV } from '../../components/ui.jsx';
 import { fmtDate, isPast } from '../../lib/format.js';
 import { useMine } from './shared.jsx';
 
@@ -19,7 +19,6 @@ export function Dashboard() {
   const next = stages.find((s) => !s.done && s.open);
   return (
     <>
-      <PageHeader title="Dashboard" />
       {!closed && next && (
         <Banner tone="warn">
           Submission is open until {short(c.deadline)} • {daysLeft(c.deadline)} days left. Start with your {next.label.split(' (')[0]}
