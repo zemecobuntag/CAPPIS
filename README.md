@@ -23,12 +23,12 @@ Forms are validated, and lists have loading, empty and error states.
 
 ## Demo accounts
 
-| Role      | Email                     | Password     |
-| --------- | ------------------------- | ------------ |
-| Applicant | a.santos@msunaawan.edu.ph | applicant123 |
-| Evaluator | j.reyes@msunaawan.edu.ph  | evaluator123 |
-| HRMD      | hrmd@msunaawan.edu.ph     | hrmd123      |
-| Admin     | admin@msunaawan.edu.ph    | admin123     |
+| Role      | Email                      | Password     |
+| --------- | -------------------------- | ------------ |
+| Applicant | applicant@msunaawan.edu.ph | applicant123 |
+| Evaluator | capp@msunaawan.edu.ph      | evaluator123 |
+| HRMD      | hrmd@msunaawan.edu.ph      | hrmd123      |
+| Admin     | admin@msunaawan.edu.ph     | admin123     |
 
 Sign-in is by password only. Five wrong passwords restrict an account; the admin reactivates it.
 `k.aquino@msunaawan.edu.ph` starts restricted so you can show that flow.
