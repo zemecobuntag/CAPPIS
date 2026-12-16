@@ -180,7 +180,7 @@ function Shell({ user }) {
       </nav>
 
       <main className="main" id="main">
-        <div className={`main-inner${user.role === 'admin' ? ' main-wide' : ''}`}>
+        <div className={`main-inner${user.role === 'admin' || user.role === 'evaluator' ? ' main-wide' : ''}`}>
           <Outlet />
         </div>
       </main>
