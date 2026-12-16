@@ -390,7 +390,7 @@ function makeActions(mutate) {
     },
     setCycle(cycle) {
       mutate((d) => {
-        const label = { ay: 'Academic year', orientation: 'Orientation', deadline: 'Submission deadline', deadlineTime: 'Submission time', deliberation: 'Deliberation', revisionDeadline: 'Revision deadline', revisionTime: 'Revision time' };
+        const label = { ay: 'Academic year', orientation: 'Orientation', deadline: 'Submission deadline', deadlineTime: 'Submission time', resubmissionDeadline: 'Resubmission deadline', resubmissionTime: 'Resubmission time', deliberation: 'Deliberation', revisionDeadline: 'Revision deadline', revisionTime: 'Revision time' };
         const show = (k, v) => (!v ? '—' : /Time$/.test(k) ? fmtTime(v) : k === 'ay' ? v : fmtDate(v));
         const was = { deadlineTime: '17:00', revisionTime: '17:00', ...d.cycle };
         const changes = Object.keys(label).filter((k) => was[k] !== cycle[k]).map((k) => `${label[k]}: ${show(k, was[k])} → ${show(k, cycle[k])}`);
