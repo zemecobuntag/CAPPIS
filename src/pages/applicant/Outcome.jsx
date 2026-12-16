@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge, Banner, Button, Card, Confirm, Empty, KV, Notice, PageHeader, Textarea, validateFile } from '../../components/ui.jsx';
-import { fmtDate, isPast } from '../../lib/format.js';
+import { downloadCsv, fmtDate, isPast } from '../../lib/format.js';
+import { Icon } from '../../components/icons.jsx';
 import { useMine, PAST_EVALUATION } from './shared.jsx';
 import { BOR, DELIB } from '../../data/outcomes.js';
 import { statusOf } from '../../data/mock.js';
@@ -217,15 +218,25 @@ export function CredentialHistory() {
     { ...PAST_EVALUATION, note: reusedNow ? `${reusedNow} reused in ${state.cycle.ay}` : '' },
   ].filter(Boolean).map((g) => ({ ...g, items: g.items.filter((c) => c.criterion !== 'teaching') }));
   const section = (k) => CRITERIA.findIndex((c) => c.key === k);
+  const formFile = (g) => `BOR_Form_Res${g.number.match(/\d+/)?.[0] ?? ''}_${g.ay.match(/\d{4}/)[0]}.pdf`;
+  function downloadAll() {
+    downloadCsv('cappis-credential-history.csv', [
+      ['Evaluation', 'Rank', 'BOR resolution', 'Type of credential', 'Credential', 'Raw points'],
+      ...groups.flatMap((g) => g.items.map((c) => [g.ay, g.rank, g.number, CRITERIA[section(c.criterion)]?.label, c.title, fmt(c.points)])),
+    ]);
+  }
   return (
     <>
-      <PageHeader title="Credential History" sub="Credentials the BOR approved, grouped by evaluation. This page is view-only." />
+      <PageHeader title="Credential History" sub="Credentials the BOR approved, grouped by evaluation. This page is view-only." actions={<Button variant="secondary" onClick={downloadAll}>Download all</Button>} />
       <Banner title="One BOR-approved form covers a whole evaluation.">To reuse, go to My Promotion Journey › Credentials and click &quot;Reuse previous credentials&quot;. Attach the form once, then pick which of its credentials to bring in.</Banner>
       {groups.map((g) => (
         <Card key={g.ay} title={<>{g.ay} <Badge tone="blue">{g.rank}</Badge></>}>
-          <p className="small muted">BOR Res. {g.number} · Date evaluated {fmtDate(g.date)} · {g.items.length} credential{g.items.length === 1 ? '' : 's'}{g.note ? ` · ${g.note}` : ''}</p>
+          <div className="row-between">
+            <p className="small muted">BOR Res. {g.number} · Date evaluated {fmtDate(g.date)} · {g.items.length} credential{g.items.length === 1 ? '' : 's'}{g.note ? ` · ${g.note}` : ''}</p>
+            <div className="form-file"><Icon name="clipboard-check" className="" /><div><strong className="small">BOR-approved form</strong><br /><span className="small muted">{formFile(g)}</span></div><Badge tone="green">Form on file</Badge></div>
+          </div>
           <div className="table-wrap wrap"><table>
-            <thead><tr><th>Criterion</th><th>Credential</th><th className="num">Raw points</th></tr></thead>
+            <thead><tr><th>Type of credential</th><th>Credential</th><th className="num">Raw points</th></tr></thead>
             <tbody>
               {g.items.map((c) => (
                 <tr key={c.id || c.reuseId}>
