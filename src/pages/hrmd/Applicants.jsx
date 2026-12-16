@@ -7,6 +7,7 @@ import { RANK_NAMES, fmt } from '../../lib/points.js';
 import { activeApplicants, appliedOf, rankOf, statusOf } from '../../data/mock.js';
 import { submissionItems } from '../../lib/items.js';
 import { evName } from './shared.jsx';
+import { PAST_CYCLES } from '../../data/pastCycles.js';
 
 const short = (iso) => fmtDate(iso).replace(/, \d{4}$/, '');
 const STATUSES = ['All statuses', 'Active', 'Not registered', 'Orientation not sent'];
@@ -15,6 +16,7 @@ const STATUSES = ['All statuses', 'Active', 'Not registered', 'Orientation not s
 const deadlinePassed = (cycle) => isPast(cycle.deadline, cycle.deadlineTime);
 
 function accountLine(a, cycle) {
+  if (a.accountText) return a.accountText;
   if (a.activated) return 'Existing account';
   const passed = deadlinePassed(cycle);
   if (!a.orientationSent) return passed ? 'Orientation not sent · deadline passed' : 'Orientation not sent yet';
@@ -22,6 +24,7 @@ function accountLine(a, cycle) {
 }
 
 function accountBadge(a, cycle) {
+  if (a.accountText) return <Badge tone={a.activated ? 'green' : 'yellow'}>{a.activated ? 'Active' : 'Not registered'}</Badge>;
   if (a.activated) return <Badge tone="green">Active</Badge>;
   if (a.orientationSent && deadlinePassed(cycle)) return <Badge tone="red">Link expired</Badge>;
   return <Badge tone="yellow">Not registered</Badge>;
@@ -73,9 +76,12 @@ function RecordApplicant({ onClose, onDone }) {
 export function Applicants() {
   const { state, actions } = useStore();
   // A closed cycle is shown read-only with everyone it had, archived records included (Figma H3.7).
-  const closed = state.cycleClosed === true;
+  const [view, setView] = useState('current');
+  const past = PAST_CYCLES.find((c) => c.ay === view);
+  const closed = state.cycleClosed === true || !!past;
   const passed = deadlinePassed(state.cycle);
-  const all = closed ? state.applicants : activeApplicants(state);
+  const ay = past ? past.ay : state.cycle.ay;
+  const all = past ? past.applicants : state.cycleClosed === true ? state.applicants : activeApplicants(state);
   const colleges = ['All colleges', ...new Set(all.map((a) => a.college))];
   const [q, setQ] = useState('');
   const [college, setCollege] = useState('All colleges');
@@ -92,9 +98,12 @@ export function Applicants() {
   const allOn = list.length > 0 && list.every((a) => sel.includes(a.id));
   return (
     <>
-      <PageHeader title="Applicants" sub={`${state.cycle.ay} · ${all.length} recorded applicants`} actions={<>
+      <PageHeader title="Applicants" sub={`${ay} · ${all.length} recorded applicants`} actions={<>
         <span className="small muted">Cycle</span>
-        <select className="filter-input" style={{ minWidth: 210 }} aria-label="Cycle" value="current" onChange={() => {}}><option value="current">{state.cycle.ay} · {closed ? 'Closed' : 'Active'}</option></select>
+        <select className="filter-input" style={{ minWidth: 210 }} aria-label="Cycle" value={view} onChange={(e) => { setView(e.target.value); setSel([]); setCollege('All colleges'); }}>
+          <option value="current">{state.cycle.ay} · {state.cycleClosed === true ? 'Closed' : 'Active'}</option>
+          {PAST_CYCLES.map((c) => <option key={c.ay} value={c.ay}>{c.ay} · Closed</option>)}
+        </select>
         {!closed && <Button onClick={() => setSheet('record')}>Record applicant</Button>}
       </>} />
       <div className="row">
@@ -102,7 +111,7 @@ export function Applicants() {
         <select className="filter-input" aria-label="Filter by college" value={college} onChange={(e) => setCollege(e.target.value)}>{colleges.map((c) => <option key={c}>{c}</option>)}</select>
         <select className="filter-input" aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)}>{STATUSES.map((c) => <option key={c}>{c}</option>)}</select>
       </div>
-      {closed ? <Banner>Viewing <strong>{state.cycle.ay}</strong> · Closed · read-only. Recording applicants, sending orientation, and resending links are turned off.</Banner>
+      {closed ? <Banner>Viewing <strong>{ay}</strong> · Closed · read-only. Recording applicants, sending orientation, and resending links are turned off.</Banner>
         : passed && <Banner>The submission deadline ({fmtDate(state.cycle.deadline)}) has passed. Activation links have expired and sending orientation is turned off.</Banner>}
       {!closed && sel.length > 0 && (
         <div className="select-bar">
@@ -129,7 +138,7 @@ export function Applicants() {
               <td>{appliedOf(a)}</td>
               <td>{accountBadge(a, state.cycle)}<br /><span className="small muted">{accountLine(a, state.cycle)}</span></td>
               <td><span className="stack-sm">
-                <Button size="sm" to={`/hrmd/applicants/${a.id}`}>View</Button>
+                {past ? <Button size="sm" disabled title="Past-cycle results are kept in the Records Archive.">View</Button> : <Button size="sm" to={`/hrmd/applicants/${a.id}`}>View</Button>}
                 {!closed && !a.activated && a.orientationSent && <Button size="sm" variant="secondary" disabled={passed} onClick={() => { actions.resendLink(a.id); setNotice({ title: 'Activation link resent', text: `${a.name} was sent a new activation link.` }); }}>Resend link</Button>}
               </span></td>
             </tr>
