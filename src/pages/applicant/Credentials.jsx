@@ -184,13 +184,11 @@ export function Credentials() {
       {fileErr && <Banner tone="error">{fileErr}</Banner>}
 
       <section className="card cred-total">
-        <div>
-          <div className="chips">{CRITERIA.map((k, i) => <span key={k.key} className="chip">{ROMAN[i]}. {SECTION[k.key][0]} {fmt(pts.rows[i].weighted)}</span>)}</div>
-        </div>
         <div className="cred-total-nums">
           <div><p className="small muted">Total so far</p><strong className="rank-big">{fmt(pts.total)}</strong></div>
-          <div><p className="small muted">Projected rank</p><strong>{projectedRank(pts.total, state.setup)}</strong></div>
+          <div><p className="small muted">Projected rank</p><strong className="link">{projectedRank(pts.total, state.setup)}</strong></div>
         </div>
+        <div className="chips cred-chips">{CRITERIA.map((k, i) => <span key={k.key} className="chip">{ROMAN[i]}. {SECTION[k.key][0]} {fmt(pts.rows[i].weighted)}</span>)}</div>
       </section>
 
       {CRITERIA.map((k, i) => {
@@ -226,7 +224,7 @@ export function Credentials() {
               })}
               {adding === k.key && <NewCredential k={k.key} n={items.length + 1} types={types(k.key)} taken={taken} onSave={(v) => saveNew(k.key, v)} onCancel={() => setAdding(null)} />}
               {k.key === 'teaching' && <p className="small muted">TER is rated every semester, so it can&apos;t be reused.</p>}
-              {canEdit && !isOpen && adding !== k.key && <button type="button" className="link-plain small cfp-add" disabled={types(k.key).length === 0} onClick={() => setAdding(k.key)}>+ Add credential</button>}
+              {canEdit && !isOpen && adding !== k.key && <Button size="sm" variant="secondary" className="cred-add" disabled={types(k.key).length === 0} onClick={() => setAdding(k.key)}>+ Add credential</Button>}
             </div>
           </section>
         );
