@@ -137,7 +137,7 @@ a { color: var(--blue700); }
 .kv { margin: 0; display: grid; }
 .kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 6px 0; }
 .kv dt { font-size: 14px; color: var(--g700); }
-.kv dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; }
+.kv dd { margin: 0; font-size: 14px; font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 
 .list { display: grid; gap: 10px; }
 .item { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px; display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; min-width: 0; }
@@ -450,7 +450,8 @@ tr.row-selected td { background: var(--blue100); }
 .ev-canvas { background: #e6e8ef; border-radius: 8px; padding: 14px; overflow: auto; min-height: 440px; }
 .ev-paper { background: #fff; min-height: 400px; padding: 24px; transform-origin: top center; text-align: center; }
 .ev-paper table { width: 100%; text-align: left; margin-top: 12px; border-collapse: collapse; }
-.ev-paper td { border: 1px solid #c9ccd6; padding: 8px 10px; font-size: 14px; }
+.ev-paper td { border: 1px solid #c9ccd6; padding: 8px 10px; font-size: 14px; white-space: normal; overflow-wrap: anywhere; }
+.ev-paper td:first-child { width: 1%; white-space: nowrap; }
 .ev-side { align-content: start; }
 .ev-results { display: flex; flex-wrap: wrap; gap: 8px; }
 .ev-res { font: inherit; font-size: 14px; min-height: 40px; padding: 6px 12px; border: 1.5px solid var(--g300); border-radius: 8px; background: #fff; cursor: pointer; }
