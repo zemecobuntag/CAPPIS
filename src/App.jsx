@@ -73,7 +73,7 @@ export default function App() {
         <Route path="applicant/:id" element={<E.Record />} />
         <Route path="cfp" element={<Navigate to="/evaluator/coa-cfp" replace />} />
         <Route path="cfp/:id" element={<CfpRedirect />} />
-        <Route path="coa-cfp" element={<E.Pick to="coa-cfp" title="Evaluate COA & CFP" />} />
+        <Route path="coa-cfp" element={<E.Assigned to={(a) => `/evaluator/coa-cfp/${a.id}`} />} />
         <Route path="coa-cfp/:id" element={<E.EvalDocs mode="coa-cfp" />} />
         <Route path="credentials" element={<E.Pick to="credentials" title="Evaluate Credentials" />} />
         <Route path="credentials/:id" element={<E.EvalDocs mode="credentials" />} />
