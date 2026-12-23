@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { isPast } from './format.js';
-import { cfpCleared, statusOf } from '../data/mock.js';
+import { cfpCleared, initialState, statusOf } from '../data/mock.js';
+import { reviewSummary, submissionItems } from './items.js';
 import { DEFAULT_SETUP } from './points.js';
 
 describe('deadlines', () => {
@@ -46,5 +47,14 @@ describe('Application status (manuscript wording)', () => {
   it('shows For Revision for open corrections or a For Correction deliberation', () => {
     expect(statusOf({ id: 'x', progress: 3, evaluatorId: 'e' }, st({ feedback: { x: [{ resolved: false }] } }))).toBe('For Revision');
     expect(statusOf({ id: 'x', progress: 5 }, st({ deliberation: { x: { outcome: 'For Correction' } } }))).toBe('For Revision');
+  });
+});
+
+describe('sample applicants', () => {
+  it('list every CFP requirement, already reviewed', () => {
+    const st = initialState();
+    const items = submissionItems(st.applicants.find((a) => a.id === 'm-cruz')).filter((i) => i.group === 'cfp');
+    expect(items.map((i) => i.id)).toEqual(['cfp-appointment', 'cfp-service', 'cfp-units', 'cfp-ter', 'cfp-rank-publication']);
+    expect(reviewSummary(items, st.reviews['m-cruz']).pending).toBe(0);
   });
 });

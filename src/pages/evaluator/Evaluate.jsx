@@ -21,7 +21,7 @@ function itemState(item, review, feedback) {
 }
 
 function Viewer({ item, name, tab, setTab }) {
-  const files = String(item.file || '').split(', ').filter(Boolean);
+  const files = String(item.file || '').split(/, (?=[^,]*\.\w)/).filter(Boolean);
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(100);
   const [full, setFull] = useState(false);

@@ -1,3 +1,4 @@
+import { submissionItems } from '../lib/items.js';
 import { DEFAULT_SETUP } from '../lib/points.js';
 import { seedArchive } from './archive.js';
 import { EVAL, DELIB } from './outcomes.js';
@@ -84,8 +85,11 @@ export function initialState() {
     'k-uy': { outcome: EVAL.REV, remarks: 'Teaching load record is missing for one semester.', confirmed: true, at: 'Nov 30, 2026 4:40 PM' },
   };
 
+  // The sample applicants already passed COA and CFP, so those items start as reviewed.
+  const reviews = Object.fromEntries(applicants.filter(cfpCleared).map((a) => [a.id, Object.fromEntries(submissionItems(a).filter((i) => i.group !== 'cred').map((i) => [i.id, { status: 'verified', note: '' }]))]));
+
   return {
-    version: 18,
+    version: 19,
     session: null,
     setup: structuredClone(DEFAULT_SETUP),
     cycle: {
@@ -111,7 +115,7 @@ export function initialState() {
       'a-santos': { coa: null, cfp: null, credentials: [], credsSubmitted: false, draftSaved: false, revisionFile: null, coaDraft: null, cfpDraft: null, borForm: null },
     },
     evaluations,
-    reviews: {},
+    reviews,
     comments: {},
     feedback: {},
     notifications: {
