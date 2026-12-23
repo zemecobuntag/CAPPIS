@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Badge, Card, Empty, PageHeader, Skeleton, Stat, useLoading } from '../../components/ui.jsx';
+import { Badge, Card, Empty, PageHeader, Skeleton, Stat, Tabs, useLoading } from '../../components/ui.jsx';
 import { EVAL } from '../../data/outcomes.js';
 import { fmt } from '../../lib/points.js';
 import { useEv, stepOf, DelibCard, ApplicantTable } from './shared.jsx';
@@ -42,9 +42,10 @@ export function Dashboard() {
 
 const CHIPS = [['all', 'All'], ['check', 'To check'], ['recheck', 'Resubmitted'], ['ready', 'Ready to confirm'], ['waiting', 'Waiting on applicant']];
 
-export function Assigned() {
+// Also the first screen of Evaluate COA & CFP: `to` is where Open goes.
+export function Assigned({ to }) {
   const { state, mine, others } = useEv();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const other = params.get('tab') === 'other';
   const [chip, setChip] = useState('all');
   const [outcome, setOutcome] = useState('');
@@ -56,7 +57,8 @@ export function Assigned() {
   return (
     <>
       <DelibCard done={mine.filter((a) => state.evaluations[a.id]?.confirmed).length} total={mine.length} />
-      {other && <p className="small muted">Other open applicants · view only. <Link to="/evaluator/assigned">Back to my applicants</Link></p>}
+      <Tabs value={other ? 'other' : 'mine'} onChange={(v) => { setParams(v === 'other' ? { tab: 'other' } : {}); setChip('all'); }} tabs={[{ value: 'mine', label: 'Assigned to me', count: mine.length }, { value: 'other', label: 'Other open', count: others.length }]} />
+      {other && <p className="small muted">Other open applicants · view only.</p>}
       <div className="row-between">
         <div className="chips" role="group" aria-label="Filter by status">
           {CHIPS.map(([k, l]) => <button key={k} type="button" className={`chip${chip === k ? ' on' : ''}`} aria-pressed={chip === k} onClick={() => setChip(k)}>{l} {count(k)}</button>)}
@@ -73,7 +75,7 @@ export function Assigned() {
         <Empty title={rows.length ? 'No applicants match' : other ? 'No other open applicants' : 'No assigned applicants'}>
           {rows.length ? 'Try another filter or search.' : other ? 'Applicants assigned to other evaluators appear here while their evaluation is open.' : 'HRMD has not assigned applicants to you yet.'}
         </Empty>
-      ) : <ApplicantTable list={list} />}
+      ) : <ApplicantTable list={list} to={to} />}
     </>
   );
 }
