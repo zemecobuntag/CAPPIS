@@ -74,7 +74,8 @@ export function cfpProblems(f = {}) {
   if (!f.ter?.files?.[0]) out.push(['ter', 'IV. Route 3: report of TER']);
   const on = RANK_OPTIONS.filter((o) => f.rank?.[o.key]?.on);
   if (!on.length) out.push(['rank', 'Rank requirement: pick at least one option']);
-  else if (!on.some((o) => optionDone(o, f.rank[o.key]))) out.push(['rank', `Rank requirement: complete ${on.map((o) => o.title.split('.')[0]).join(' or ')}`]);
+  // One option is enough, but every option the applicant ticked must be complete.
+  for (const o of on) if (!optionDone(o, f.rank[o.key])) out.push(['rank', `Rank requirement: complete option ${o.title}, or untick it`]);
   const re = reusing(f);
   if (re.length && !f.bor?.file) out.push(['bor', `BOR-approved form: needed because option ${re.map((o) => o.title.split('.')[0]).join(', ')} ${re.length > 1 ? 'are' : 'is'} set to Reuse approved`]);
   return out;

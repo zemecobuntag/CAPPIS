@@ -22,6 +22,11 @@ describe('CFP requirements', () => {
     expect(cfpProblems(fresh)).toEqual([]);
     expect(cfpProblems({ ...fresh, rank: { research: { on: true, mode: 'new', entries: [{ title: 'A', file }] } } }).map(([k]) => k)).toEqual(['rank']);
   });
+  it('blocks a ticked option that is incomplete even when another option is complete', () => {
+    const rank = { ...full.rank, research: { on: true, mode: 'new', entries: [] } };
+    expect(cfpProblems({ ...full, rank }).map(([k]) => k)).toEqual(['rank']);
+    expect(cfpProblems({ ...full, rank: { ...rank, research: { on: false } } })).toEqual([]);
+  });
   it('checks service length, units and TER average', () => {
     expect(serviceLength('2024-06-01', new Date('2026-12-01'))).toMatchObject({ text: '2 years, 6 months', meets: true });
     expect(serviceLength('2026-01-01', new Date('2026-12-01')).meets).toBe(false);
