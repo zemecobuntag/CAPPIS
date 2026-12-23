@@ -117,7 +117,8 @@ export function Coa() {
 // A10–A12 · CFP requirements (Considerations for Promotion): rows I–IV, rank requirement and BOR form.
 const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
-function Upload({ label, file, onPick, disabled, missing, missingText }) {
+// disabled hides the button (locked for good); waiting grays it out (not needed yet).
+function Upload({ label, file, onPick, disabled, waiting, missing, missingText }) {
   const [err, setErr] = useState('');
   function pick(e) {
     const f = e.target.files?.[0];
@@ -133,7 +134,7 @@ function Upload({ label, file, onPick, disabled, missing, missingText }) {
       <div className={`cfp-file${missing && !file ? ' missing' : ''}`}>
         <span className="cfp-file-name">{file ? <>📄 {file.name} · {kb(file.size)}</> : <span className="muted">⬆ No file chosen</span>}</span>
         {file && <Badge tone="green">✓ Uploaded</Badge>}
-        {!disabled && (
+        {waiting ? <button type="button" className="btn btn-secondary btn-sm" disabled>{file ? 'Replace' : 'Upload file'}</button> : !disabled && (
           <label className="btn btn-secondary btn-sm">
             {file ? 'Replace' : 'Upload file'}
             <input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={pick} hidden aria-label={label || 'Upload file'} />
@@ -360,7 +361,7 @@ export function Cfp() {
       </Row>
 
       <Row n="📎" title="BOR-approved form *" sub="Needed only if any option above is set to Reuse approved. Upload it once: one file covers every credential you reuse from that evaluation, here and in Credentials." fix={noteOf('bor')} missing={bad.has('bor')}>
-        <Upload file={f.bor?.file} disabled={!(canEdit('bor') || reuse.some((o) => canEdit(`rank-${o.key}`)))} onPick={(file) => put('bor', { file })} missing={bad.has('bor')} missingText={`Form missing. Upload the BOR-approved form${bor ? ` for ${bor.res.split(',')[0]}` : ''} to reuse your ${reuse[0]?.noun.toLowerCase() || 'credential'}.`} />
+        <Upload file={f.bor?.file} waiting={!reuse.length && !noteOf('bor') && canEdit('bor')} disabled={!(noteOf('bor') ? canEdit('bor') : reuse.some((o) => canEdit(`rank-${o.key}`)))} onPick={(file) => put('bor', { file })} missing={bad.has('bor')} missingText={`Form missing. Upload the BOR-approved form${bor ? ` for ${bor.res.split(',')[0]}` : ''} to reuse your ${reuse[0]?.noun.toLowerCase() || 'credential'}.`} />
         <p className="small muted">{reuse.length ? `Reuse approved is on for: ${reuse.map((o) => o.title).join(', ')}` : 'Not needed yet: no option is set to Reuse approved.'}</p>
         {fixNote('bor')}
       </Row>
